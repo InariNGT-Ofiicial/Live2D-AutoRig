@@ -1,0 +1,113 @@
+# Live2D AutoRig
+
+从分层立绘生成可编辑的 PSD2Live 工程和 Live2D 运行包。脚本根据图层位置计算关节中心，绑定头颈、肩膀、眼口和发束，写入关键形、物理链、表情与 VTube Studio 参数映射。提供九宫格参考图时，还可以用光流拟合转头形变。
+
+## 选择输入
+
+| 已有素材 | 起点 | 需要准备的内容 |
+| --- | --- | --- |
+| 分层 PSD | [直接建模](#直接建模) | 同名的 `.psd.json` 图层信息文件 |
+| 单张立绘 | [本地拆层](#本地拆层) | 本地 See-through 推理环境及两套 NF4 权重 |
+| NB3 等工具导出的部件图 | [部件组装](#部件组装) | 透明 PNG 或带底色的 JPG，按预设对齐 |
+| 同一角色的九向参考图 | [转头拟合](#转头拟合) | 方形 PSD 及与其对应的 3×3 拼图 |
+
+仓库仅包含建模代码、配置、测试与说明。请自行准备立绘、编辑器、推理权重和可选的 Web 运行库。
+
+## 直接建模
+
+已测试 Windows、Python 3.12 与 PSD2Live 3.6.7。以下为 PowerShell 命令。在仓库根目录运行，将编辑器路径替换为本机实际位置。
+
+```powershell
+py -3.12 -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements.txt
+$env:PSD2LIVE_EXE = "C:\Tools\PSD2Live\PSD2Live.exe"
+& $py -X utf8 autorig.py --psd .\inputs\avatar.psd --out .\build\avatar
+```
+
+每次构建指定一个空目录或新目录。脚本会启动使用临时配置的本机编辑器进程，导出后关闭该进程。也可以用 `--editor` 指定可执行文件。
+
+| 输出 | 用途 |
+| --- | --- |
+| `avatar.psd2live` | 在 PSD2Live 中继续调整绑定 |
+| `runtime_4k/` | 包含 `.model3.json`、`.moc3`、纹理及关联配置，迁移时复制整个目录 |
+| `qa_gate/` | 图层边界、碎片统计、静止姿态合成及可选的差异图 |
+| `summary.json` | 检查实际纹理尺寸、物理组数、绑定情况和可选步骤的诊断信息 |
+| `SHA256SUMS.json` | 运行包逐文件大小及 SHA-256 |
+
+### 图层要求
+
+输入 `avatar.psd` 旁边应有 `avatar.psd.json`。单图拆层和两种组装脚本会生成这对文件。手工准备时，按画布坐标记录每个图层的外接矩形和深度。以下片段只示范一个部件。
+
+```json
+{
+  "frame_size": [1280, 1280],
+  "parts": {
+    "face": {"tag": "face", "xyxy": [420, 300, 860, 880], "depth_median": 0.55}
+  }
+}
+```
+
+使用顶层像素图层并保持图层名称唯一。默认检查至少 10 层、图层有名称、信息文件覆盖所有图层且画布尺寸一致。绑定按名称识别部位。常用名称如下。
+
+| 部位 | 图层名称 |
+| --- | --- |
+| 身体 | `face`、`neck`、`neckwear`、`topwear`、`jacket_l`、`jacket_r`、`tie` |
+| 眼口 | `eyewhite-l`、`irides-l`、`eyelash-l`、`eyebrow-l` 及对应 `-r`，另有 `nose`、`mouth`、`lip_closed` |
+| 头发 | `front hair`、`back hair`、`bang_l`、`bang_c`、`bang_r`、`side_hair_l`、`side_hair_r`、`ahoge` |
+
+单独执行图层检查时可指定与 PSD 同构图的中性参考图。提供 `--ref` 后默认要求 RGB 平均绝对误差不超过 8，省略时只做结构检查。检查结果不代替转头时的遮挡和变形检查。
+
+```powershell
+& $py -X utf8 qa.py --psd inputs/avatar.psd --ref inputs/neutral.png --out build/check
+```
+
+### 本地拆层
+
+[decompose.py](decompose.py) 调用已有 See-through 仓库中的 `inference/scripts/inference_psd_quantized.py`。单独准备该项目的推理环境，并在权重目录下放置 `seethroughv0.0.2_layerdiff3d_nf4` 和 `seethroughv0.0.1_marigold_nf4` 两个子目录。脚本使用本地权重并设置 `HF_HUB_OFFLINE=1`。
+
+```powershell
+& $py -X utf8 autorig.py --image inputs/portrait.png --see-through ../see-through --models ../models --see-python ../see-env/Scripts/python.exe --out build/from-image
+```
+
+### 部件组装
+
+两套脚本都从已有部件图生成 `portrait.psd` 和 `portrait.psd.json`。它们使用固定的 1280×1280 半身构图，换角色时先校正眼口区域、刘海分区和服饰位置。脚本不含在线生成服务或密钥。
+
+- [透明部件预设](assemble_rgba.py) 读取 11 张 RGBA 图。全画布文件为 `nb3_01_back_hair.png`、`nb3_02_topwear_body.png`、`nb3_03_neck_shoulders.png`、`nb3_05_face_clean.png`、`nb3_06_front_hair.png`、`nb3_07_ears_pins_tie.png`。五张局部图为 `nb3_08_eyewhite_v2.png`、`nb3_09_irides.png`、`nb3_10_eyelashes.png`、`nb3_11_eyebrows.png`、`nb3_12_mouth_open.png`。裁切区见 `EYE_RECT` 和 `MOUTH_RECT`。
+- [底色部件预设](assemble_keyed.py) 用已有模板 PSD 保留服饰、配饰和部分五官。绿底图为 `front_hair.jpg`、`back_hair.jpg` 和 `eyewhite.jpg`。白底图为 `face.jpg`、`neck.jpg`、`irides.jpg`、`eyelashes.jpg`、`eyebrows.jpg` 和 `mouth_open.jpg`。底模所需图层见脚本中的 `required`。
+
+```powershell
+& $py -X utf8 assemble_rgba.py --ref inputs/neutral.png --layers inputs/rgba --out build/rgba
+& $py -X utf8 assemble_keyed.py --base inputs/template.psd --ref inputs/neutral.png --layers inputs/keyed --out build/keyed
+& $py -X utf8 autorig.py --psd build/rgba/portrait.psd --out build/rig
+```
+
+### 转头拟合
+
+拼图从左到右对应 X 轴 −30、0、+30，从上到下对应 Y 轴 +30、0、−30。中间一格为正面。每格保持相同取景，`--size` 等于方形 PSD 的边长。脚本以躯干配准九个姿态，构造 8×8 网格，并检查三角形翻折。
+
+```powershell
+& $py -X utf8 fit_grid.py --grid inputs/poses.png --size 1280 --out build/flow
+& $py -X utf8 autorig.py --psd inputs/avatar.psd --flow build/flow/flow.json --out build/turn
+```
+
+复制 [rig.json](rig.json) 并用 `--overrides` 传入修改版，可以调整头转幅度、肩颈联动、各发束摆动和附加表情。对称拟合会削弱不对称发型的差异，需查看极位和回正效果。
+
+## 验证
+
+离线回归测试不需要编辑器或角色素材。
+
+```powershell
+& $py -X utf8 -m unittest -v
+```
+
+可选的 [preview.py](preview.py) 使用 Playwright 加载导出的模型，在本地生成姿态对照图。将自行取得的兼容 Web 运行库 `live2dcubismcore.min.js`、`pixi.min.js`、`cubism4.colors.min.js` 放在 `vendor/`。已有 Chromium 可用 `--chrome` 指定路径。
+
+```powershell
+& $py -m pip install playwright
+& $py -m playwright install chromium
+& $py -X utf8 preview.py --build build/avatar --vendor vendor
+```
+
+本次以 22、36、38 层 PSD 验证了编辑器导出，另用 36、38 层模型验证了 Cubism Web 加载。单图入口沿用已有本地拆层流程，本次从其已有 PSD 输出开始复测。VTube Studio 的实机跟踪和其他角色的画面效果需要另行确认。

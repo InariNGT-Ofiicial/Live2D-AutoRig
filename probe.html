@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>原生模型取样</title>
+<link rel="icon" href="data:,"><style>body{margin:0;background:transparent}canvas{display:block;width:100vmin;height:100vmin}</style>
+<canvas id="scene"></canvas>
+<script src="/vendor/live2dcubismcore.min.js"></script><script src="/vendor/pixi.min.js"></script><script src="/vendor/cubism4.colors.min.js"></script>
+<script>
+const q=new URLSearchParams(location.search);
+async function load(){
+  const url=q.get('model'),config=await (await fetch(url)).json();
+  const cdi=await (await fetch(new URL(config.FileReferences.DisplayInfo,new URL(url,location.href)))).json();
+  const nameMap=Object.fromEntries((cdi.Drawables??[]).map(d=>[d.Id,d.Name]));
+  const partMap=Object.fromEntries((cdi.Parts??[]).map(d=>[d.Id,d.Name]));
+  const app=new PIXI.Application({view:scene,width:720,height:720,autoStart:false,antialias:true,preserveDrawingBuffer:true,backgroundAlpha:0});
+  const m=await PIXI.live2d.Live2DModel.from(url,{autoUpdate:false,autoInteract:false,motionPreload:'NONE',idleMotionGroup:'NoIdle'});
+  const im=m.internalModel,c=im.coreModel,raw=c._model,d=raw.drawables,parts=raw.parts;
+  const ids=Array.from(d.ids),pids=Array.from(raw.parameters.ids);
+  app.stage.addChild(m);
+  const bounds=m.getLocalBounds();
+  const s=656/Math.max(bounds.width,bounds.height);
+  m.scale.set(s);
+  m.position.set(360-s*(bounds.x+bounds.width/2),360-s*(bounds.y+bounds.height/2));
+  im.eyeBlink=undefined;im.updateFocus=()=>{};im.updateNaturalMovements=()=>{};
+  const meta=ids.map((id,i)=>{
+    const path=[];let idx=d.parentPartIndices?.[i];
+    for(let j=0;j<20 && idx>=0 && idx<parts.count;j++){
+      const pid=parts.ids[idx];path.push(partMap[pid]||pid);idx=parts.parentPartIndices?.[idx];
+    }
+    return {id,name:nameMap[id]||id,path,maskCount:d.maskCounts[i],masks:Array.from(d.masks[i],k=>ids[k])};
+  });
+  let hidden=new Set();
+  function render(){const old=new Float32Array(d.opacities);try{for(const i of hidden)d.opacities[i]=0;app.renderer.render(app.stage)}finally{d.opacities.set(old)}}
+  function pose(input={},settle=0,draw=true,authoredAfterPhysics=[]) {
+    for(let i=0;i<pids.length;i++)c.setParameterValueByIndex(i,c.getParameterDefaultValue(i));
+    const set=()=>{for(const [id,v] of Object.entries(input)){
+      if(!pids.includes(id))throw Error('Missing '+id);c.setParameterValueById(id,v);
+    }};
+    set();if(settle && im.physics){for(let i=0;i<settle;i++){set();im.physics.evaluate(c,1/60)}}
+    for(const id of authoredAfterPhysics)c.setParameterValueById(id,input[id]);
+    c.update();if(draw)render();
+    return Object.fromEntries(pids.map((id,i)=>[id,+c.getParameterValueByIndex(i).toFixed(4)]));
+  }
+  function inspect(only=null,except=[]) {
+    const old=new Float32Array(d.opacities);
+    try{for(let i=0;i<ids.length;i++){if((only&&!only.includes(ids[i]))||except.includes(ids[i]))d.opacities[i]=0}
+      app.renderer.render(app.stage);return scene.toDataURL('image/png').split(',')[1];
+    }finally{d.opacities.set(old);render()}
+  }
+  function metric(vertices=false) {
+    return ids.map((id,i)=>{
+      const xy=c.getDrawableVertexPositions(i);let x=0,y=0,minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;
+      for(let j=0;j<xy.length;j+=2){let a=xy[j],b=xy[j+1];x+=a;y+=b;minx=Math.min(minx,a);maxx=Math.max(maxx,a);miny=Math.min(miny,b);maxy=Math.max(maxy,b)}
+      return {id,name:meta[i].name,n:xy.length/2,alpha:d.opacities[i],order:d.renderOrders[i],
+        center:[x*2/xy.length,y*2/xy.length],bounds:[minx,miny,maxx,maxy],...(vertices?{xy:Array.from(xy)}:{})};
+    });
+  }
+  window.probe={meta,pids,pose,inspect,metric,raw:c,model:m,app,config,
+    visibility(hide){hidden=new Set(hide.map(id=>ids.indexOf(id)).filter(i=>i>=0));render()},
+    camera(s,x,y){m.scale.set(s);m.position.set(360-s*x,360-s*y);render()}};
+  pose();
+}
+load().catch(e=>{window.failure=String(e);document.body.append(String(e))});
+</script></html>
