@@ -33,6 +33,10 @@ def fixture(folder, detailed):
         x, y, r, b = [round(t * s / 1000) for t, s in zip(box, size * 2)]
         layer = Image.new("RGBA", size)
         ImageDraw.Draw(layer).ellipse((x, y, r, b), fill=color)
+        if name == "braid_left":
+            # Distinctive marks make the displacement observable in both axes.
+            for row in range(y + 23, b - 18, 13):
+                ImageDraw.Draw(layer).line((x + 14, row, r - 14, row + 5), "#24394d", width=4)
         avatar.alpha_composite(layer)
         parts[name] = layer
         item = {"name": name, "box": [x0 + pad for x0, pad in zip(box, (-8, -8, 8, 8))],
@@ -40,6 +44,10 @@ def fixture(folder, detailed):
                 "physics": physics, "reason": f"Separate {name} for the synthetic motion test."}
         if physics in ("swing", "strand"):
             item.update(pivot=[0.35, 0.08], max_deg=6.5)
+        if name == "braid_left":
+            item["finish"] = "align"
+        if name == "scarf_tip":
+            item["finish"] = "restore"
         plan.append(item)
 
     add("back hair", [182, 112, 818, 928], ink)
@@ -108,6 +116,13 @@ def mock_services(avatar, plan, parts):
                     return self.send_error(400)
                 result = Image.new("RGBA", source.size)
                 result.paste(parts[item["name"]].crop(box), offset)
+                if item["name"] == "braid_left":
+                    original = result
+                    result = Image.new("RGBA", source.size)
+                    result.paste(original, (3, -2))
+                if item["name"] == "scarf_tip":
+                    cx, cy = result.width // 2, result.height // 4
+                    ImageDraw.Draw(result).rectangle((cx - 4, cy - 6, cx + 4, cy + 6), fill="#b63e2d")
                 buf = BytesIO()
                 result.save(buf, format="PNG")
                 answer = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
@@ -158,13 +173,19 @@ def verify(folder, parts, detailed):
     checks = read(export / "SHA256SUMS.json")
     if not qa["gate_passed"] or [p["name"] for p in qa["layers"]] != list(parts):
         raise ValueError("Assembled PSD differs from the plan")
-    if qa["diff_metrics"]["global_mae"] != 0:
+    with Image.open(folder / "portrait.png") as source, Image.open(export / "layers/rest.png") as rest:
+        exact = source.tobytes() == rest.tobytes() and source.size == rest.size
+    if not exact or qa["diff_metrics"]["global_mae"] != 0:
         raise ValueError("Synthetic layers did not reconstruct the exact rest pose")
     if not (export / "portrait.psd2live").stat().st_size or (runtime / refs["Moc"]).read_bytes()[:4] != b"MOC3":
         raise ValueError("Invalid project or MOC3")
     if not audit["vts_files_present"] or not checks or refs["Moc"] not in checks:
         raise ValueError("Incomplete runtime manifest")
     if detailed:
+        fit = read(export / "layers/layer_fit.json")
+        if fit["braid_left"]["shift"] != [-3, 2] or fit["scarf_tip"]["restored_pixels"] != 117:
+            raise ValueError("Displaced braid or discolored scarf was not repaired")
+        print("PASS: displaced braid corrected by (-3, +2) px and 117 discolored scarf pixels restored.")
         flow = read(folder / "fit/flow.json")
         if len(flow["fields"]) != 9 or not diag.get("head_flow_applied") or max(p["peak_px"] for p in flow["stats"].values()) < 1:
             raise ValueError("Missing nine-pose deformation")

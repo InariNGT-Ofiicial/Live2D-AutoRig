@@ -8,6 +8,9 @@ from psd_tools import PSDImage
 from psd_tools.api.layers import PixelLayer
 from psd_tools.constants import Compression
 
+from layer_fit import LayerFit
+from qa import SWAP_ONLY_LAYERS
+
 
 def make_jobs(spec, work):
     with Image.open(work / "portrait.png") as source:
@@ -50,11 +53,13 @@ def make_jobs(spec, work):
 def assemble(spec, work, jobs, folder):
     with Image.open(work / "portrait.png") as source:
         size = source.size
+        fit = LayerFit(source)
     doc = PSDImage.new("RGBA", size)
     rest = Image.new("RGBA", size)
     parts, rig = {}, {}
     names = {j["name"] for j in jobs}
-    for idx, (item, job) in enumerate(zip(spec["layers"], jobs, strict=True)):
+    placed = []
+    for item, job in zip(reversed(spec["layers"]), reversed(jobs), strict=True):
         name = job["name"]
         x0, y0, x1, y1 = job["rect"]
         dx, dy = job["offset"]
@@ -65,9 +70,14 @@ def assemble(spec, work, jobs, folder):
         if not bounds:
             raise ValueError(f"{name}: no visible pixels inside the planned crop")
         left, top = x0 + bounds[0], y0 + bounds[1]
-        tile = piece.crop(bounds)
+        visible = name not in SWAP_ONLY_LAYERS and not (name == "mouth" and "lip_closed" in names)
+        tile, left, top = fit.place(name, item.get("finish", "keep"), piece.crop(bounds),
+                                    job["rect"], left, top, visible)
+        placed.append((item, tile, left, top, visible))
+    for idx, (item, tile, left, top, visible) in enumerate(reversed(placed)):
+        name = item["name"]
         doc.append(PixelLayer.frompil(tile, doc, name, left=left, top=top, compression=Compression.RLE))
-        if not name.startswith("smile_lash-") and not (name == "mouth" and "lip_closed" in names):
+        if visible:
             rest.alpha_composite(tile, (left, top))
         parts[name] = {"tag": name, "xyxy": [left, top, left + tile.width, top + tile.height],
                        "depth_median": round(1 - (idx + 1) / (len(jobs) + 1), 6)}
@@ -76,6 +86,7 @@ def assemble(spec, work, jobs, folder):
     path = folder / "portrait.psd"
     doc.save(path)
     rest.save(folder / "rest.png")
+    (folder / "layer_fit.json").write_text(json.dumps(fit.report, indent=2), encoding="utf-8")
     meta = {"frame_size": list(size), "parts": parts, "rig_plan": rig}
     path.with_suffix(".psd.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print(f"Assembled {len(parts)} planned layers on a {size[0]} x {size[1]} canvas.")

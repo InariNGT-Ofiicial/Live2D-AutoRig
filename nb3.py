@@ -121,6 +121,38 @@ def fill_parts(work, jobs, online, budget):
             file.write(data)
 
 
+def reuse_parts(previous, work, jobs):
+    """Reuse exact generation requests across revisions, even if the layer order changed."""
+    def read(folder, name):
+        return json.loads((folder / name).read_text("utf-8-sig"))
+
+    old, new = read(previous, "source.json"), read(work, "source.json")
+    if any(old.get(key) != new[key] for key in ("size", "rgba_sha256")):
+        raise ValueError("Cannot reuse parts from a different portrait")
+    saved = read(previous, "requests.json")
+    if not isinstance(saved, list) or not all(isinstance(job, dict) for job in saved):
+        raise ValueError("Invalid prior requests.json")
+    by_name = {item["name"]: (i, item) for i, item in enumerate(saved, 1) if isinstance(item.get("name"), str)}
+    count = 0
+    for job in jobs:
+        name = job["name"]
+        dest = work / "parts" / job["output"]
+        if name not in by_name or dest.exists():
+            continue
+        index, prior = by_name[name]
+        # Rebuild filenames from the new validated name, never follow paths from a saved plan.
+        filename = f"{index:03d}_{name.replace(' ', '_')}.png"
+        path = previous / "parts" / filename
+        if prior != dict(job, input=f"crops/{filename}", output=filename) or not path.is_file():
+            continue
+        data = path.read_bytes()
+        validate(data, job)
+        with dest.open("xb") as file:
+            file.write(data)
+        count += 1
+    print(f"Reused {count} unchanged parts from the previous plan.")
+
+
 def prepare_psd(args):
     work = args.out / "nb3"
     if args.out.exists() and any(p != work for p in args.out.iterdir()):
@@ -132,6 +164,8 @@ def prepare_psd(args):
             return None
         raise ValueError("No visual plan. Specify --llm or --plan FILE.")
     jobs = make_jobs(spec, work)
+    if args.reuse_parts:
+        reuse_parts(args.reuse_parts, work, jobs)
     print(f"Planned {len(jobs)} layers. Inspect {work / 'plan.json'} and requests.json before rendering.")
     if args.stop_after == "plan":
         return None

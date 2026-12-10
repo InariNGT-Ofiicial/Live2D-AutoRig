@@ -13,6 +13,7 @@
 | 定妆 | **ImageGen 2.6** | 先确定角色的脸型、五官、发型和服饰，选定一张正面、中性表情的立绘，作为拆层和合成检查的共同基准。 |
 | 看图规划 | **通用多模态 LLM** | 结合构图、遮挡和 `--intent` 中的动作目标，决定哪些部分合并、哪些独立运动，逐层给出裁切范围、前后顺序、补画要求和理由。见[规划协议](planner.py)。 |
 | 拆层 | **Nano Banana 3（NB3）** | [拆层脚本](nb3.py)按计划逐层发送裁切图和提示词。[组装脚本](planned_layers.py)去除补边，将透明 PNG 放回原图坐标，保留原画布尺寸。 |
+| 对齐与原色回填 | **LLM 选择策略，本地执行** | 每层可单独选择保留、纠偏、回填或两者都做。[对齐脚本](layer_fit.py)先处理前景，保护下面被遮挡的补画。 |
 | 绑骨与网格 | **通用多模态 LLM 与 PSD2Live** | LLM 在方案中指定父级、网格密度、摆动类型、轴心和角度。[执行器](rig_plan.py)结合透明像素的实际边界计算关节位置，[AutoRig](autorig.py) 调用编辑器应用绑定、网格和物理。 |
 | 动作参考（可选） | **视频模型** | 观察参考视频里头肩启动顺序和发梢回摆，将运动要求写入 `--intent`，或据此调整[物理配置](rig.json)。 |
 
@@ -91,6 +92,7 @@ $goal = "直播半身，眨眼、说话、转头。长辫需要分段回摆，�
   "prompt": "单独保留左侧长辫，补齐被肩部遮住的发束，去除肩膀和背景。",
   "parent": "head",
   "mesh": "dense",
+  "finish": "align_restore",
   "physics": "strand",
   "pivot": [0.48, 0.05],
   "max_deg": 7,
@@ -101,6 +103,7 @@ $goal = "直播半身，眨眼、说话、转头。长辫需要分段回摆，�
 - `box` 是全图千分比坐标，依次为左、上、右、下。`pivot` 是部件实际像素边界内的相对坐标，左上角为零点。
 - `parent` 可选 `head`、`body` 或沿用编辑器语义绑定的 `auto`。`mesh` 可选 `auto` 或局部加密 `dense`。
 - `physics` 可选 `auto`、固定 `fixed`、单段摆动 `swing` 或两段弯曲 `strand`。后两者要提供 `pivot` 和 `max_deg`。眼口等标准部位使用[语义名称](#图层要求)才能启用对应表情逻辑。自定义配饰可独立命名并指定父级。
+- `finish` 由 LLM 根据每层的可见内容选择，含义见[修正拆层结果](#修正拆层结果)。省略该字段的旧方案保持原样。
 
 确认后沿用同一目录执行。也可以在新目录的这条命令中加上 `--llm`，一次完成规划、拆层、组装和导出。
 
@@ -110,6 +113,25 @@ Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 ```
 
 每个缺失图层对应一次 NB3 请求。`--max-requests` 默认给本次运行预留 48 次请求，超预算会在调用 NB3 前停下，完整保留方案。核对费用后可用 `--max-requests 80` 等数值调整，规划层数不受此项影响。中断后先核对服务端计费，再用相同图片、动作需求和输出目录重跑。脚本复用已有方案和通过格式检查的部件，不自动重试。换图、改需求或修改方案时使用新的输出目录。
+
+### 修正拆层结果
+
+| `finish` | 适用情况 | 本地处理 |
+| --- | --- | --- |
+| `keep` | 表情差分、透明材质、刻意重画或不确定的部位 | 保留部件原样 |
+| `align` | 有纹理的部件发生轻微平移 | 在裁切范围内尝试整像素平移，不缩放或扭曲 |
+| `restore` | 位置已对齐，局部颜色或笔触有变化 | 从定妆图回填可见区域的 RGB，保持 Alpha |
+| `align_restore` | 位置和笔触都需要校正 | 先匹配位置，再检查哪些像素可以回填 |
+
+对齐的搜索半径随画布尺寸变化，范围为 2 至 8 像素。纹理不足、候选位置难以区分、改善太小或遮挡过多时保留原位。回填只处理不透明、未被上层遮盖、与原图近色的 3×3 邻域中心。已识别的替换笑眼和备用张嘴层不参与静止姿态修正。可在 `layers/layer_fit.json` 查看 `shift`、`status` 和 `restored_pixels`。原始 `nb3/parts/` 不会被改写。
+
+**用旧部件试新方案**　复制 `build/portrait/nb3/plan.json` 为 `inputs/revised.json`，修改需要的 `finish` 或绑定参数，使用新的输出目录。
+
+```powershell
+& $py -X utf8 autorig.py --image inputs/neutral.png --plan inputs/revised.json --reuse-parts build/portrait/nb3 --ref inputs/neutral.png --stop-after psd --out build/revised
+```
+
+脚本核对定妆图像素和画布尺寸，按图层名复用裁切、补边与拆层提示词完全一致的部件。调整顺序、绑定或 `finish` 可以复用。新部件、改过裁切或拆层提示词的部件需要补齐。上面的命令离线执行，只有显式加上 `--nb3` 才会请求缺件。
 
 ### 按方案组装
 
@@ -169,6 +191,8 @@ Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 | 头发 | `front hair`、`back hair`、`bang_l`、`bang_c`、`bang_r`、`side_hair_l`、`side_hair_r`、`ahoge` |
 
 单独执行图层检查时可指定与 PSD 同构图的中性参考图。提供 `--ref` 后默认要求 RGB 平均绝对误差不超过 8，省略时只做结构检查。检查结果不代替转头时的遮挡和变形检查。
+
+全图平均值可能掩盖小部件的错位。提供 `--ref` 后，`QA_gate_report.json` 中的 `diff_metrics.visible_regions` 按局部平均误差从高到低列出可见区域。每个像素归到最上方 Alpha 大于 24 的静止图层，未覆盖区域单列。该排行提示从哪里看起，邻近图层错位也会影响这个数值。它不改变全图通过条件。
 
 ```powershell
 & $py -X utf8 qa.py --psd inputs/avatar.psd --ref inputs/neutral.png --out build/check
@@ -232,7 +256,9 @@ Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 & $py -X utf8 tools/reproduce.py
 ```
 
-测试用两张合成图和本机模拟接口分别返回 8 层竖图方案与 45 层方图方案，核对每层的裁切、提示词、顺序和静止合成，再用真实 PSD2Live 导出工程与 MOC3，校验运行包文件。方图案例还检查九向拟合、局部加密、围巾挂接和辫梢摆动。测试不调用收费模型，不使用演示角色原画。真实 LLM 的拆分判断和 NB3 的补画质量需要用目标角色另行验收。临时素材和输出会在测试结束后清理。
+测试用合成图和本机模拟接口分别返回 8 层竖图方案与 45 层方图方案。方图故意把辫子向右移动 3 像素、向上移动 2 像素，并给围巾上的 117 个像素加上色差。测试要求修正后的静止图与原图 RGBA 逐像素一致，再用真实 PSD2Live 检查工程、MOC3、九向拟合、局部网格、物理输出和运行包校验值。测试不调用收费模型，不使用演示角色原画。真实 LLM 的拆分判断和 NB3 的补画质量需要用目标角色另行验收。临时素材和输出会在测试结束后清理。
+
+实现参考了 [NanoLive2D Studio 的图层后处理](https://github.com/Return7-T/nano-live2d-studio/blob/main/src/engine/partPostProcessor.ts)、[NB3 Playground 的原图色彩回填经验](https://github.com/VITASID57/nanobanana3-live2d-playground) 和 [Live2D Forge 的缺陷注入测试](https://github.com/pengx17/live2d-forge)。这里用 Python 独立实现，沿用现有依赖。
 
 可选的 [preview.py](preview.py) 使用 Playwright 加载导出的模型，在本地生成姿态对照图。将自行取得的兼容 Web 运行库 `live2dcubismcore.min.js`、`pixi.min.js`、`cubism4.colors.min.js` 放在 `vendor/`。已有 Chromium 可用 `--chrome` 指定路径。
 

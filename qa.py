@@ -8,7 +8,7 @@ import argparse
 import json
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 from psd_tools import PSDImage
 
 SWAP_ONLY_LAYERS = {"smile_lash-l", "smile_lash-r"}
@@ -25,6 +25,7 @@ def run_qa_gate(psd_path: Path, out_dir: Path, ref_path: Path | None = None, mae
     has_lip_closed = "lip_closed" in layer_names
 
     rest_comp = Image.new("RGBA", (W, H), (226, 230, 236, 255))
+    owners = np.zeros((H, W), dtype=np.int32) if ref_path else None
     layer_reports = []
     unnamed_count = 0
     total_debris = 0
@@ -61,6 +62,8 @@ def run_qa_gate(psd_path: Path, out_dir: Path, ref_path: Path | None = None, mae
         skip_rest = (name in SWAP_ONLY_LAYERS) or (has_lip_closed and name == "mouth")
         if not skip_rest:
             rest_comp.alpha_composite(canvas)
+            if owners is not None:
+                owners[alpha_mask != 0] = len(layer_reports)
 
     rest_rgb = rest_comp.convert("RGB")
     rest_rgb.save(out_dir / "QA_rest_composite.png")
@@ -68,7 +71,8 @@ def run_qa_gate(psd_path: Path, out_dir: Path, ref_path: Path | None = None, mae
     # Compute 5x amplified difference heatmap against reference if provided (else self-consistency check)
     diff_metrics = {}
     if ref_path and ref_path.is_file():
-        ref_im = Image.open(ref_path).convert("RGBA")
+        with Image.open(ref_path) as original:
+            ref_im = ImageOps.exif_transpose(original).convert("RGBA")
         if ref_im.size != (W, H):
             ref_im = ref_im.resize((W, H), Image.Resampling.LANCZOS)
         ref_bg = Image.new("RGBA", (W, H), (226, 230, 236, 255))
@@ -89,6 +93,22 @@ def run_qa_gate(psd_path: Path, out_dir: Path, ref_path: Path | None = None, mae
             "pct_pixels_le8": round(pct_le8, 2),
             "mae_gate_passed": mae <= mae_limit,
         }
+        # Rank visible regions, not entire bounding boxes. A high regional error
+        # is a review hint: the missing or displaced part may be a neighbour.
+        ids = owners.ravel()
+        counts = np.bincount(ids, minlength=len(layer_reports) + 1)
+        totals = np.bincount(ids, weights=diff.mean(axis=2).ravel(), minlength=len(counts))
+        regions = []
+        for idx, layer in enumerate(layer_reports, 1):
+            if counts[idx]:
+                regions.append({"name": layer["name"], "visible_pixels": int(counts[idx]),
+                                "mae": round(float(totals[idx] / counts[idx]), 3)})
+        diff_metrics["visible_regions"] = sorted(regions, key=lambda row: -row["mae"])
+        diff_metrics["unassigned_pixels"] = int(counts[0])
+        diff_metrics["unassigned_mae"] = round(float(totals[0] / counts[0]), 3) if counts[0] else None
+        review = [row for row in diff_metrics["visible_regions"] if row["mae"] > mae_limit]
+        if review:
+            print("Review local differences: " + ", ".join(f"{r['name']} ({r['mae']})" for r in review[:5]))
 
         # Build 5x amplified JET heatmap + 3-panel visual QA sheet
         amp = np.clip(diff_max * 5.0, 0, 255).astype(np.uint8)
@@ -142,9 +162,8 @@ def run_qa_gate(psd_path: Path, out_dir: Path, ref_path: Path | None = None, mae
     (out_dir / "QA_gate_report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print(
-        f"QA Gate [{psd_path.name}]: passed={passed}, layers={len(layer_reports)}, debris={total_debris}, diff={diff_metrics}"
-    )
+    print(f"QA Gate [{psd_path.name}]: passed={passed}, layers={len(layer_reports)}, "
+          f"debris={total_debris}, MAE={diff_metrics.get('global_mae', 'not compared')}")
     return report
 
 

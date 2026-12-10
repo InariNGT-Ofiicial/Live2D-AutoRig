@@ -93,9 +93,28 @@ class DecompositionTests(unittest.TestCase):
             self.assertEqual(jobs, json.loads((work / "requests.json").read_text("utf8")))
             self.assertTrue(all(len(job["offset"]) == 2 for job in jobs))
 
+    def test_replan_reuses_only_unchanged_requests(self):
+        plan = prepare(self.image, self.work, "blink", None, lambda *_: spec(["face", "hat", "pin"]))
+        for i, job in enumerate(make_jobs(plan, self.work)):
+            (self.work / "parts" / job["output"]).write_bytes(layer_bytes((64 + i, 64 + i)))
+        new = self.root / "revised"
+        revised = spec(["pin", "face", "hat", "scarf"])
+        revised["layers"][0]["finish"] = "align_restore"
+        revised["layers"][1]["prompt"] = "Show a smile"
+        revised["layers"][2]["box"] = [50, 0, 1000, 1000]
+        jobs = make_jobs(prepare(self.image, new, "turn", None, lambda *_: revised), new)
+        nb3.reuse_parts(self.work, new, jobs)
+        self.assertEqual(list((new / "parts").iterdir()), [new / "parts" / "001_pin.png"])
+        self.assertEqual((new / "parts/001_pin.png").read_bytes(), layer_bytes((66, 66)))
+        self.image.write_bytes(layer_bytes((128, 128), opaque=True))
+        other = self.root / "different"
+        prepare(self.image, other, "blink", None, None)
+        with self.assertRaisesRegex(ValueError, "different portrait"):
+            nb3.reuse_parts(self.work, other, jobs)
+
     def test_invalid_planner_output_is_rejected_before_generation(self):
         for change in ({"name": "../escape"}, {"name": "face"}, {"box": [600, 2, 400, 4]},
-                       {"parent": "run"}, {"physics": "strand", "pivot": [-1, 2]}):
+                       {"parent": "run"}, {"finish": "invent"}, {"physics": "strand", "pivot": [-1, 2]}):
             plan = spec(["face", "tip"])
             plan["layers"][1].update(change)
             with self.subTest(change=change), self.assertRaises(ValueError):

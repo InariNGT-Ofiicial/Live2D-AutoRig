@@ -2001,6 +2001,7 @@ def main():
     planner = ap.add_mutually_exclusive_group()
     planner.add_argument("--llm", action="store_true", help="Ask the configured vision LLM to plan this portrait")
     planner.add_argument("--plan", type=Path, help="Use an existing JSON layer plan instead of calling the LLM")
+    ap.add_argument("--reuse-parts", type=Path, help="Previous nb3/ directory for matching cached layers")
     ap.add_argument("--intent", default="Live2D portrait for expressions, speech and head motion",
                     help="Desired motions, level of detail and character-specific constraints")
     ap.add_argument("--max-requests", type=int, default=48, help="NB3 request budget for this run, not a layer limit")
@@ -2013,7 +2014,7 @@ def main():
     ap.add_argument("--ref", type=Path, help="Optional neutral reference used by the pixel gate")
     ap.add_argument("--overrides", type=Path, default=HERE / "rig.json")
     args = ap.parse_args()
-    if args.psd and (args.nb3 or args.llm or args.plan or args.stop_after != "export"):
+    if args.psd and (args.nb3 or args.llm or args.plan or args.reuse_parts or args.stop_after != "export"):
         ap.error("Planning and decomposition options require --image")
     if args.nb3 and args.stop_after == "plan":
         ap.error("--stop-after plan does not generate images. Remove --nb3.")
