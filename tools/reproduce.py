@@ -1,8 +1,7 @@
-"""Check the Windows export pipeline with synthetic data, without private artwork.
+"""Run with Python 3.12 and PSD2LIVE_EXE. Both network services are local test doubles.
 
-In the repository root, install requirements.txt, set PSD2LIVE_EXE to the
-Windows 3.6.7 executable and run: python -X utf8 tools/reproduce.py
-All generated inputs and exports live in a temporary directory.
+Generate two distinct layouts from geometry. The mocks test the integration
+contract, not the judgment of a real vision model or the quality of generated art.
 """
 
 import base64
@@ -22,65 +21,123 @@ from unittest.mock import patch
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-SIZE = 1280
 
 
-def make_inputs(folder):
-    """Draw simple test shapes in the coordinates of the 1280 px RGBA preset."""
-    layers = folder / "parts"
-    layers.mkdir()
-    neutral = Image.new("RGBA", (SIZE, SIZE))
+def fixture(folder, detailed):
+    size = (800, 800) if detailed else (640, 800)
+    avatar = Image.new("RGBA", size)
+    plan, parts = [], {}
+    ink = "#294256"
 
-    def draw_part(name, shapes, crop=None, visible=True):
-        layer = Image.new("RGBA", neutral.size)
-        pen = ImageDraw.Draw(layer)
-        for box, fill in shapes:
-            pen.ellipse(box, fill=fill)
-        if visible:
-            neutral.alpha_composite(layer)
-        (layer.crop(crop) if crop else layer).save(layers / f"nb3_{name}.png")
+    def add(name, box, color, parent="auto", physics="auto", mesh="auto"):
+        x, y, r, b = [round(t * s / 1000) for t, s in zip(box, size * 2)]
+        layer = Image.new("RGBA", size)
+        ImageDraw.Draw(layer).ellipse((x, y, r, b), fill=color)
+        avatar.alpha_composite(layer)
+        parts[name] = layer
+        item = {"name": name, "box": [x0 + pad for x0, pad in zip(box, (-8, -8, 8, 8))],
+                "prompt": f"Isolate {name} precisely.", "parent": parent, "mesh": mesh,
+                "physics": physics, "reason": f"Separate {name} for the synthetic motion test."}
+        if physics in ("swing", "strand"):
+            item.update(pivot=[0.35, 0.08], max_deg=6.5)
+        plan.append(item)
 
-    ink, hair, skin = "#213446", "#466881", "#f7cfa3"
-    draw_part("01_back_hair", [((246, 232, 1034, 1180), hair)])
-    draw_part("03_neck_shoulders", [((386, 690, 894, 1140), skin)])
-    draw_part("02_topwear_body", [((258, 925, 1022, 1320), "#49887b")])
-    draw_part("05_face_clean", [((454, 310, 826, 766), skin)])
-    draw_part("06_front_hair", [((394, 235, 886, 517), ink)])
-    pieces = [((605, 795, 675, 898), "#e69640")]
-    for x in (410, 870):
-        pieces += [
-            ((x - 33, 170, x + 33, 330), hair),
-            ((x - 43, 405, x + 43, 504), "#f2af26"),
-            ((x - 15, 505, x + 15, 672), "#c82d37"),
-        ]
-    draw_part("07_ears_pins_tie", pieces)
+    add("back hair", [182, 112, 818, 928], ink)
+    add("neck", [398, 548, 602, 862], "#dca976")
+    add("topwear", [160, 710, 840, 980], "#29786a")
+    add("face", [268, 180, 732, 674], "#fadcb2", mesh="dense" if detailed else "auto")
+    for x, side in ((400, "r"), (600, "l")):
+        if detailed:
+            add(f"eyewhite-{side}", [x - 54, 405, x + 54, 483], "white")
+            add(f"irides-{side}", [x - 25, 411, x + 25, 477], "#217f7e")
+            add(f"eyebrow-{side}", [x - 62, 360, x + 62, 374], ink)
+        add(f"eyelash-{side}", [x - 60, 400, x + 60, 418], ink)
+    add("mouth", [467, 564, 533, 589], "#af413c")
+    add("front hair", [237, 104, 763, 322], "#476a82")
+    if detailed:
+        add("scarf_tip", [620, 730, 687, 958], "#ab3322", "body", "swing")
+        add("braid_left", [188, 380, 257, 825], "#7293aa", "head", "strand")
+        # Independently named meshes also exercise paged editor inspection.
+        for i in range(29):
+            x = 224 + (i % 15) * 37
+            y = 818 + (i // 15) * 55
+            add(f"panel_{i}", [x, y, x + 30, y + 35], "#efcd68", "body", "fixed")
+    avatar.save(folder / "portrait.png")
+    if detailed:
+        s = size[0]
+        grid = Image.new("RGB", (s * 3, s * 3), "white")
+        head, body = avatar.crop((0, 0, s, 550)), avatar.crop((0, 550, s, s))
+        for y in range(3):
+            for x in range(3):
+                grid.paste(body, (x * s, y * s + 550), body)
+                grid.paste(head, (x * s + 15 * (x - 1), y * s + 8 * (y - 1)), head)
+        grid.save(folder / "poses.png")
+    return avatar, {"rationale": "Separate only the shapes present in this fixture.", "layers": plan}, parts
 
-    eyes = (415, 440, 865, 740)
-    for name, width, y0, y1, color in (
-        ("08_eyewhite_v2", 46, 555, 621, "white"),
-        ("09_irides", 20, 559, 615, "#217f7e"),
-        ("10_eyelashes", 48, 550, 565, ink),
-        ("11_eyebrows", 38, 524, 532, ink),
-    ):
-        pair = [((x - width, y0, x + width, y1), color) for x in (548, 732)]
-        if name == "10_eyelashes":
-            pair += [((x - 30, 615, x + 30, 621), ink) for x in (548, 732)]
-        draw_part(name, pair, eyes)
-    draw_part("12_mouth_open", [((616, 683, 664, 717), "#b04750")], (460, 580, 820, 820), False)
-    pen = ImageDraw.Draw(neutral)
-    pen.ellipse((636, 636, 644, 645), fill=ink)
-    pen.ellipse((619, 695, 661, 703), fill=ink)
-    neutral.save(folder / "neutral.png")
 
-    grid = Image.new("RGB", (SIZE * 3, SIZE * 3), "white")
-    head = neutral.crop((0, 0, SIZE, 790))
-    body = neutral.crop((0, 790, SIZE, SIZE))
-    for row in range(3):
-        for col in range(3):
-            left, top = col * SIZE, row * SIZE
-            grid.paste(body, (left, top + 790), body)
-            grid.paste(head, (left + (col - 1) * 25, top + (row - 1) * 14), head)
-    grid.save(folder / "poses.png")
+@contextmanager
+def mock_services(avatar, plan, parts):
+    """Use separate dummy credentials. Check exact source pixels and inverse crop placement."""
+    received = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            text, image = body["messages"][0]["content"]
+            data = base64.b64decode(image["image_url"]["url"].split(",", 1)[1])
+            source = Image.open(BytesIO(data)).convert("RGBA")
+            if body["model"] == "synthetic-vision":
+                if source != avatar or "fixture goal" not in text["text"] or received:
+                    return self.send_error(400)
+                expected_key = "planner"
+                answer = json.dumps(plan)
+                received.append("plan")
+            else:
+                expected_key = "layers"
+                if body["model"] != "Nano-Banana-3" or not 1 <= len(received) <= len(parts):
+                    return self.send_error(400)
+                item = plan["layers"][len(received) - 1]
+                if item["prompt"] not in text["text"]:
+                    return self.send_error(400)
+                box = [round(t * side / 1000) for t, side in zip(item["box"], avatar.size * 2)]
+                crop = avatar.crop(box)
+                offset = ((source.width - crop.width) // 2, (source.height - crop.height) // 2)
+                expected = Image.new("RGBA", source.size)
+                expected.paste(crop, offset)
+                if expected != source:
+                    return self.send_error(400)
+                result = Image.new("RGBA", source.size)
+                result.paste(parts[item["name"]].crop(box), offset)
+                buf = BytesIO()
+                result.save(buf, format="PNG")
+                answer = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+                received.append(item["name"])
+            if self.path != f"/{expected_key}/v1/chat/completions" or self.headers["Authorization"] != "Bearer " + expected_key:
+                return self.send_error(403)
+            payload = json.dumps({"choices": [{"message": {"content": answer}}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        url = f"http://127.0.0.1:{server.server_port}"
+        try:
+            with patch.dict(os.environ, PLANNER_MODEL="synthetic-vision", PLANNER_BASE_URL=url + "/planner/v1",
+                            PLANNER_API_KEY="planner", NB3_BASE_URL=url + "/layers/v1",
+                            NB3_API_KEY="layers", NO_PROXY="127.0.0.1"):
+                yield
+        finally:
+            server.shutdown()
+            thread.join()
+    if received != ["plan", *parts]:
+        raise ValueError("Generated requests do not follow the vision plan")
 
 
 def run(script, *args):
@@ -91,98 +148,59 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-@contextmanager
-def mock_nb3(folder):
-    """Check the wire format and crops. Return fixtures, never call a paid service."""
-    parts = sorted((folder / "parts").glob("*.png"))
-    received = []
-    neutral = Image.open(folder / "neutral.png")
-    expected = [neutral] * 6 + [neutral.crop((415, 440, 865, 740))] * 4 + [neutral.crop((460, 580, 820, 820))]
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_POST(self):
-            i = len(received)
-            if self.path != "/v1/chat/completions" or self.headers.get("Authorization") != "Bearer synthetic":
-                return self.send_error(403)
-            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            text, image = body["messages"][0]["content"]
-            raw = base64.b64decode(image["image_url"]["url"].split(",", 1)[1])
-            with Image.open(BytesIO(raw)) as source:
-                if i >= 11 or body["model"] != "Nano-Banana-3":
-                    return self.send_error(400)
-                if source.size != expected[i].size or source.convert("RGBA").tobytes() != expected[i].tobytes():
-                    return self.send_error(400)
-            received.append(text["text"])
-            png = "data:image/png;base64," + base64.b64encode(parts[i].read_bytes()).decode("ascii")
-            result = {"choices": [{"message": {"content": f"![layer]({png})"}}]}
-            data = json.dumps(result).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-
-        def log_message(self, *args):
-            pass
-
-    with HTTPServer(("127.0.0.1", 0), Handler) as server:
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        try:
-            with patch.dict(os.environ, NB3_BASE_URL=f"http://127.0.0.1:{server.server_port}/v1",
-                            NB3_API_KEY="synthetic", NO_PROXY="127.0.0.1"):
-                yield
-        finally:
-            server.shutdown()
-            thread.join()
-            neutral.close()
-    if len(received) != 11 or len(set(received)) != 11:
-        raise ValueError("Expected eleven distinct NB3 requests")
-    print("PASS: 11 mock NB3 requests, six full frames, four eye crops and one mouth crop.")
-
-
-def verify(folder):
-    qa = read(folder / "export/qa_gate/QA_gate_report.json")
-    flow = read(folder / "fit/flow.json")
+def verify(folder, parts, detailed):
     export = folder / "export"
+    qa = read(export / "qa_gate/QA_gate_report.json")
     report = read(export / "summary.json")
     runtime = export / "runtime_4k"
-    audit = report["audit"]
+    audit, diag = report["audit"], report["diagnostics"]
     refs = read(runtime / audit["manifest"])["FileReferences"]
     checks = read(export / "SHA256SUMS.json")
-    if not qa["gate_passed"] or qa["layer_count"] != 38:
-        raise ValueError("Expected 38 valid layers")
-    if len(flow["fields"]) != 9 or not all(f["lattice"]["safe"] for f in flow["fields"].values()):
-        raise ValueError("Expected nine valid control grids")
-    if max(p["peak_px"] for p in flow["stats"].values()) < 1 or not report["diagnostics"]["head_flow_applied"]:
-        raise ValueError("No measurable head deformation")
+    if not qa["gate_passed"] or [p["name"] for p in qa["layers"]] != list(parts):
+        raise ValueError("Assembled PSD differs from the plan")
+    if qa["diff_metrics"]["global_mae"] != 0:
+        raise ValueError("Synthetic layers did not reconstruct the exact rest pose")
     if not (export / "portrait.psd2live").stat().st_size or (runtime / refs["Moc"]).read_bytes()[:4] != b"MOC3":
         raise ValueError("Invalid project or MOC3")
-    if not (audit["single_4k_atlas"] and audit["vts_files_present"] and audit["physics_setting_count"] > 0):
-        raise ValueError("Incomplete texture, mapping or physics export")
-    if not refs.get("Expressions") or not checks or refs["Moc"] not in checks:
-        raise ValueError("Missing expressions or runtime manifest")
+    if not audit["vts_files_present"] or not checks or refs["Moc"] not in checks:
+        raise ValueError("Incomplete runtime manifest")
+    if detailed:
+        flow = read(folder / "fit/flow.json")
+        if len(flow["fields"]) != 9 or not diag.get("head_flow_applied") or max(p["peak_px"] for p in flow["stats"].values()) < 1:
+            raise ValueError("Missing nine-pose deformation")
+        if diag["planned_parents"].get("scarf_tip") != "DeformBodyZBreath" or "face" not in diag["mesh_structure_refined"]:
+            raise ValueError("Missing parent or mesh decision")
+        settings = read(runtime / refs["Physics"])["PhysicsSettings"]
+        outputs = {out["Destination"]["Id"] for group in settings for out in group["Output"]}
+        scarf = diag["planned_physics"]["scarf_tip"]["parameter"]
+        braid = diag["planned_physics"]["braid_left"]["parameter"]
+        if not {scarf, braid, braid + "Tail"} <= outputs or scarf + "Tail" in outputs:
+            raise ValueError("Exported physics does not match the swing and strand decisions")
     for name, item in checks.items():
         data = (runtime / name).read_bytes()
         if len(data) != item["bytes"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
             raise ValueError(f"Checksum mismatch: {name}")
     message = (
-        f"PASS: 11 mock NB3 responses, {qa['layer_count']} layers, 9 poses, editable project, MOC3, "
-        f"4096 x 4096 atlas, {audit['physics_setting_count']} physics groups, "
-        f"{len(refs['Expressions'])} expressions, {len(checks)} verified runtime files."
+        f"PASS: {qa['canvas_size']}, mock vision plan, {len(parts)} mock NB3 responses, "
+        f"{qa['layer_count']} PSD layers, MAE {qa['diff_metrics']['global_mae']}, real project and MOC3, "
+        f"{audit['physics_setting_count']} physics groups, {len(checks)} verified runtime files."
     )
     print(message)
     if os.environ.get("GITHUB_ACTIONS") == "true":
         with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf8") as output:
-            print("### Synthetic export\n\n" + message, file=output)
+            print("- " + message, file=output)
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(prefix="autorig-check-") as tmp:
-        folder = Path(tmp)
-        make_inputs(folder)
-        run("fit_grid.py", "--grid", folder / "poses.png", "--size", "1280", "--out", folder / "fit")
-        with mock_nb3(folder):
-            run("autorig.py", "--image", folder / "neutral.png", "--nb3", "--ref", folder / "neutral.png",
-                "--flow", folder / "fit/flow.json", "--out", folder / "export")
-        verify(folder)
+    for detailed in (False, True):
+        with tempfile.TemporaryDirectory(prefix="autorig-check-") as tmp:
+            folder = Path(tmp)
+            avatar, plan, parts = fixture(folder, detailed)
+            extra = []
+            if detailed:
+                run("fit_grid.py", "--grid", folder / "poses.png", "--size", str(avatar.width), "--out", folder / "fit")
+                extra = ["--flow", folder / "fit/flow.json"]
+            with mock_services(avatar, plan, parts):
+                run("autorig.py", "--image", folder / "portrait.png", "--intent", "fixture goal", "--llm",
+                    "--nb3", "--ref", folder / "portrait.png", "--out", folder / "export", *extra)
+            verify(folder, parts, detailed)

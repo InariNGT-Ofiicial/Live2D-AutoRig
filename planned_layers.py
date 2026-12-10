@@ -1,0 +1,82 @@
+"""Convert a vision plan into aligned NB3 crops and a variable-depth PSD."""
+
+import json
+import math
+
+from PIL import Image
+from psd_tools import PSDImage
+from psd_tools.api.layers import PixelLayer
+from psd_tools.constants import Compression
+
+
+def make_jobs(spec, work):
+    with Image.open(work / "portrait.png") as source:
+        width, height = source.size
+        jobs = []
+        for idx, layer in enumerate(spec["layers"], 1):
+            name = layer["name"]
+            x0, y0, x1, y1 = [round(n * side / 1000) for n, side in zip(layer["box"], (width, height) * 2)]
+            w, h = x1 - x0, y1 - y0
+            if min(w, h) < 2:
+                raise ValueError(f"{name}: empty or subpixel crop after rounding")
+            # Pad to a supported ratio, without stretching a single source pixel.
+            a, b = min(((1, 1), (3, 2), (2, 3)), key=lambda p: abs(math.log(w * p[1] / (h * p[0]))))
+            unit = max(math.ceil(w / a), math.ceil(h / b))
+            cw, ch = unit * a, unit * b
+            dx, dy = (cw - w) // 2, (ch - h) // 2
+            stem = f"{idx:03d}_{name.replace(' ', '_')}"
+            jobs.append({
+                "name": name, "input": f"crops/{stem}.png", "output": f"{stem}.png",
+                "rect": [x0, y0, x1, y1], "offset": [dx, dy], "size": [cw, ch],
+                "prompt": (
+                    f"Live2D layer '{name}' on this {a}:{b} crop. {layer['prompt']} "
+                    "Return exactly one transparent RGBA PNG. Preserve the original pixel positions, "
+                    "scale, style and blank margins. No labels, new background, zoom or recentering."
+                ),
+            })
+        record = work / "requests.json"
+        if record.exists() and json.loads(record.read_text("utf-8")) != jobs:
+            raise ValueError("Layer requests changed. Use a fresh --out to avoid mixing results.")
+        (work / "parts").mkdir(exist_ok=True)
+        (work / "crops").mkdir(exist_ok=True)
+        for job in jobs:
+            canvas = Image.new("RGBA", job["size"])
+            canvas.paste(source.crop(job["rect"]), tuple(job["offset"]))
+            canvas.save(work / job["input"])
+        record.write_text(json.dumps(jobs, indent=2, ensure_ascii=False), encoding="utf-8")
+    return jobs
+
+
+def assemble(spec, work, jobs, folder):
+    with Image.open(work / "portrait.png") as source:
+        size = source.size
+    doc = PSDImage.new("RGBA", size)
+    rest = Image.new("RGBA", size)
+    parts, rig = {}, {}
+    names = {j["name"] for j in jobs}
+    for idx, (item, job) in enumerate(zip(spec["layers"], jobs, strict=True)):
+        name = job["name"]
+        x0, y0, x1, y1 = job["rect"]
+        dx, dy = job["offset"]
+        with Image.open(work / "parts" / job["output"]) as image:
+            padded = image.convert("RGBA").resize(job["size"], Image.Resampling.LANCZOS)
+        piece = padded.crop((dx, dy, dx + x1 - x0, dy + y1 - y0))
+        bounds = piece.getchannel("A").point(lambda a: 255 if a > 7 else 0).getbbox()
+        if not bounds:
+            raise ValueError(f"{name}: no visible pixels inside the planned crop")
+        left, top = x0 + bounds[0], y0 + bounds[1]
+        tile = piece.crop(bounds)
+        doc.append(PixelLayer.frompil(tile, doc, name, left=left, top=top, compression=Compression.RLE))
+        if not name.startswith("smile_lash-") and not (name == "mouth" and "lip_closed" in names):
+            rest.alpha_composite(tile, (left, top))
+        parts[name] = {"tag": name, "xyxy": [left, top, left + tile.width, top + tile.height],
+                       "depth_median": round(1 - (idx + 1) / (len(jobs) + 1), 6)}
+        rig[name] = {k: item[k] for k in ("parent", "mesh", "physics", "pivot", "max_deg") if k in item}
+    folder.mkdir()
+    path = folder / "portrait.psd"
+    doc.save(path)
+    rest.save(folder / "rest.png")
+    meta = {"frame_size": list(size), "parts": parts, "rig_plan": rig}
+    path.with_suffix(".psd.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    print(f"Assembled {len(parts)} planned layers on a {size[0]} x {size[1]} canvas.")
+    return path

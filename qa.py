@@ -116,7 +116,8 @@ def run_qa_gate(psd_path: Path, out_dir: Path, ref_path: Path | None = None, mae
     dimensions_ok = sidecar.get("frame_size") == [W, H]
 
     passed = (
-        len(layer_reports) >= 10
+        bool(layer_reports)
+        and all(layer["pixels"] > 0 for layer in layer_reports)
         and unnamed_count == 0
         and has_json
         and dimensions_ok

@@ -1,4 +1,4 @@
-"""Build a Live2D rig from a portrait with the NB3 preset or from a layered PSD."""
+"""Build a Live2D rig from a visual layer plan and portrait, or from a layered PSD."""
 
 from itertools import product
 from pathlib import Path
@@ -10,7 +10,8 @@ import os
 import numpy as np
 from PIL import Image
 
-from editor import editor_path, isolated_editor, perform, tool
+from editor import editor_path, inspect_all, isolated_editor, perform, tool
+import rig_plan
 from qa import run_qa_gate
 
 HERE = Path(__file__).resolve().parent
@@ -293,6 +294,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
     if not qa_report["gate_passed"]:
         raise ValueError("PSD quality check failed. See qa_gate/QA_gate_report.json")
     canvas_w, canvas_h = qa_report["canvas_size"]
+    planned = rig_plan.load_rig_plan(psd_path, qa_report["layers"])
     if flow_path is not None:
         flow_path = flow_path.resolve(strict=True)
         data = json.loads(flow_path.read_text(encoding="utf-8"))
@@ -316,14 +318,15 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
             m_spacing = int(overrides.get("mesh_spacing", 16))
             perform(r, "settings_update", changes={"meshSpacing": m_spacing})
             diagnostics["mesh_spacing"] = m_spacing
-        objs = tool(r, "workspace_inspect", scope="objects", limit=64)["data"]["items"]
+        objs = inspect_all(r, "objects")
         by_name = {o["name"]: o["target"].split(":")[1] for o in objs if o["target"].startswith("mesh:")}
         obj_targets = {o["target"] for o in objs}
         diagnostics["imported_meshes"] = len(by_name)
 
-        if overrides.get("high_density_mesh", False):
+        dense = [name for name, item in planned.items() if item["mesh"] == "dense"]
+        if dense or overrides.get("high_density_mesh", False):
             refined = []
-            for rnm in (
+            targets = dense if planned else (
                 "face",
                 "mouth",
                 "eyelash-l",
@@ -334,7 +337,8 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 "side_hair_r",
                 "twintail_l",
                 "twintail_r",
-            ):
+            )
+            for rnm in targets:
                 if rnm in by_name:
                     try:
                         perform(
@@ -351,6 +355,8 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                         )
                         refined.append(rnm)
                     except Exception as exc:
+                        if rnm in dense:
+                            raise RuntimeError(f"Cannot refine planned mesh {rnm!r}: {exc}") from exc
                         diagnostics.setdefault("warnings", []).append(str(exc)[:240])
             diagnostics["mesh_structure_refined"] = refined
 
@@ -446,6 +452,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                             space="canvas",
                         )
                     )
+        diagnostics["planned_parents"] = rig_plan.apply_parents(planned, by_name, obj_targets, bind_edits)
         if bind_edits:
             perform(r, "object_edit_appearance", edits=bind_edits)
         diagnostics["bound_count"] = len(bind_edits)
@@ -598,9 +605,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                     diagnostics.setdefault("warnings", []).append(str(exc)[:240])
 
         # 2e. Eye blink lower-lash sync, smile-eye crescent switch, & eyewhite/irides clean hide at Open=0
-        existing_params = {
-            p["id"] for p in tool(r, "workspace_inspect", scope="parameters", limit=64)["data"]["items"]
-        }
+        existing_params = {p["id"] for p in inspect_all(r, "parameters")}
 
         def ensure_param(pid: str, mn: float, mx: float, default: float = 0.0):
             if pid not in existing_params:
@@ -997,6 +1002,9 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
             )
 
         qa_bboxes = {it["name"]: [float(v) for v in it["bbox"]] for it in qa_report["layers"]}
+        diagnostics["planned_physics"] = rig_plan.apply_physics(
+            planned, qa_bboxes, pivots, phys_candidates, p_cfg
+        )
         phys_ok = []
         s_curve_ok = []
         grav_ok = []
@@ -1989,20 +1997,26 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     source = ap.add_mutually_exclusive_group(required=True)
     source.add_argument("--psd", type=Path, help="Layered PSD with a .psd.json sidecar")
-    source.add_argument("--image", type=Path, help="Aligned square portrait for the 1280px NB3 preset")
+    source.add_argument("--image", type=Path, help="Portrait to analyze and decompose according to a visual plan")
+    planner = ap.add_mutually_exclusive_group()
+    planner.add_argument("--llm", action="store_true", help="Ask the configured vision LLM to plan this portrait")
+    planner.add_argument("--plan", type=Path, help="Use an existing JSON layer plan instead of calling the LLM")
+    ap.add_argument("--intent", default="Live2D portrait for expressions, speech and head motion",
+                    help="Desired motions, level of detail and character-specific constraints")
+    ap.add_argument("--max-requests", type=int, default=48, help="NB3 request budget for this run, not a layer limit")
     ap.add_argument("--nb3", action="store_true", help="Send missing layer requests to NB3_BASE_URL (may incur charges)")
     ap.add_argument("--stop-after", choices=["plan", "psd", "export"], default="export",
-                    help="With --image, stop after offline crop planning or PSD assembly instead of rigging")
+                    help="With --image, stop after planning or PSD assembly instead of rigging")
     ap.add_argument("--editor", type=Path, help="Path to PSD2Live.exe (or set PSD2LIVE_EXE)")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--flow", type=Path, help="Optional flow.json generated by fit_grid.py")
     ap.add_argument("--ref", type=Path, help="Optional neutral reference used by the pixel gate")
     ap.add_argument("--overrides", type=Path, default=HERE / "rig.json")
     args = ap.parse_args()
-    if args.psd and (args.nb3 or args.stop_after != "export"):
-        ap.error("--nb3 and intermediate stops require --image")
+    if args.psd and (args.nb3 or args.llm or args.plan or args.stop_after != "export"):
+        ap.error("Planning and decomposition options require --image")
     if args.nb3 and args.stop_after == "plan":
-        ap.error("--stop-after plan is offline. Remove --nb3.")
+        ap.error("--stop-after plan does not generate images. Remove --nb3.")
     if args.flow and args.stop_after != "export":
         ap.error("--flow applies only to export")
     if args.stop_after == "export":
@@ -2022,8 +2036,8 @@ def main():
         from nb3 import prepare_psd
 
         try:
-            psd = prepare_psd(args.image, args.out, args.nb3, args.stop_after == "plan")
-        except (OSError, ValueError) as exc:
+            psd = prepare_psd(args)
+        except (OSError, ValueError, RuntimeError) as exc:
             ap.error(str(exc))
         if args.stop_after == "plan":
             return

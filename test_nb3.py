@@ -1,7 +1,7 @@
-"""Offline NB3 workflow tests. No credentials or provider connection needed."""
+"""Offline tests for variable plans, cost control and resumption."""
 
 from io import BytesIO
-import os
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -10,6 +10,9 @@ from unittest.mock import patch
 from PIL import Image
 
 import nb3
+from planned_layers import make_jobs
+from planner import prepare, validate_plan
+from editor import inspect_all
 
 
 def layer_bytes(size, opaque=False):
@@ -20,6 +23,15 @@ def layer_bytes(size, opaque=False):
     return buf.getvalue()
 
 
+def spec(names):
+    return {
+        "rationale": "Independent motion",
+        "layers": [{"name": name, "box": [0, 0, 1000, 1000], "prompt": f"Isolate {name}",
+                    "reason": "separate", "parent": "auto", "mesh": "auto", "physics": "auto"}
+                   for name in names],
+    }
+
+
 class DecompositionTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -27,39 +39,77 @@ class DecompositionTests(unittest.TestCase):
         self.root = Path(folder.name)
         self.image = self.root / "neutral.png"
         self.image.write_bytes(layer_bytes((128, 128)))
-        self.out = self.root / "out"
-        self.work = self.out / "nb3"
+        self.work = self.root / "nb3"
 
     @patch("nb3.request_layer")
-    def test_offline_plan_and_mismatched_source(self, send):
-        nb3.prepare_psd(self.image, self.out, False, True)
-        with self.assertRaisesRegex(ValueError, "11 missing parts"):
-            nb3.prepare_psd(self.image, self.out, False, False)
+    def test_custom_plan_offline_and_no_silent_reuse(self, send):
+        path = self.root / "draft.json"
+        path.write_text(json.dumps(spec(["face", "scarf"])), encoding="utf8")
+        plan = prepare(self.image, self.work, "blink", path, None)
+        jobs = make_jobs(plan, self.work)
+        self.assertEqual([j["name"] for j in jobs], ["face", "scarf"])
+        with self.assertRaisesRegex(ValueError, "2 missing parts"):
+            nb3.fill_parts(self.work, jobs, False, 10)
+        with self.assertRaisesRegex(ValueError, "goal changed"):
+            prepare(self.image, self.work, "dance", None, None)
         self.image.write_bytes(layer_bytes((128, 128), opaque=True))
-        with self.assertRaisesRegex(ValueError, "changed"):
-            nb3.prepare_psd(self.image, self.out, True, False)
+        with self.assertRaisesRegex(ValueError, "Portrait"):
+            prepare(self.image, self.work, "blink", None, None)
         send.assert_not_called()
 
-    @patch.dict(os.environ, NB3_BASE_URL="https://example.invalid/v1", NB3_API_KEY="synthetic")
     @patch("nb3.request_layer")
-    def test_failure_and_resume_without_rebilling_valid_parts(self, send):
-        jobs = nb3.plan(self.image, self.work)
-        first = layer_bytes((64, 64))
-        send.side_effect = [first, RuntimeError("interrupted")]
+    def test_budget_and_resume(self, send):
+        plan = prepare(self.image, self.work, "turn", None, lambda *_: spec(["face", "crown", "cape"]))
+        jobs = make_jobs(plan, self.work)
+        with self.assertRaisesRegex(ValueError, "exceed"):
+            nb3.fill_parts(self.work, jobs, True, 2)
+        send.assert_not_called()
+        data = layer_bytes((64, 64))
+        send.side_effect = [data, RuntimeError("interrupted")]
         with self.assertRaisesRegex(ValueError, "interrupted"):
-            nb3.fill_parts(self.work, jobs, True)
+            nb3.fill_parts(self.work, jobs, True, 3)
         self.assertEqual(len(list((self.work / "parts").glob("*.png"))), 1)
         send.reset_mock()
-        send.side_effect = [first] * 5 + [layer_bytes((96, 64))] * 5
-        nb3.fill_parts(self.work, jobs, True)
-        self.assertEqual([c.args[2]["output"] for c in send.call_args_list], [j["output"] for j in jobs[1:]])
+        send.side_effect = [data, data]
+        prepare(self.image, self.work, "turn", None, lambda *_: self.fail("Cached plan should be reused"))
+        nb3.fill_parts(self.work, jobs, True, 2)
+        self.assertEqual([c.args[0]["name"] for c in send.call_args_list], ["crown", "cape"])
         send.reset_mock()
-        nb3.fill_parts(self.work, jobs, False)
+        nb3.fill_parts(self.work, jobs, False, 0)
         send.assert_not_called()
 
+    def test_same_image_can_have_different_motion_plans(self):
+        def respond(instructions, image):
+            self.assertTrue(image.is_file())
+            if "Requested use: blink only" in instructions:
+                return spec(["face", "eyelash-l", "eyelash-r"])
+            return spec(["face"] + [f"strand_{i}" for i in range(70)])
+
+        for goal, count in (("blink only", 3), ("individual strand motion", 71)):
+            work = self.root / goal
+            plan = prepare(self.image, work, goal, None, respond)
+            jobs = make_jobs(plan, work)
+            self.assertEqual(len(jobs), count)
+            self.assertEqual(jobs, json.loads((work / "requests.json").read_text("utf8")))
+            self.assertTrue(all(len(job["offset"]) == 2 for job in jobs))
+
+    def test_invalid_planner_output_is_rejected_before_generation(self):
+        for change in ({"name": "../escape"}, {"name": "face"}, {"box": [600, 2, 400, 4]},
+                       {"parent": "run"}, {"physics": "strand", "pivot": [-1, 2]}):
+            plan = spec(["face", "tip"])
+            plan["layers"][1].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate_plan(plan)
+
     def test_invalid_masks_do_not_reach_assembly(self):
-        job = {"input": "full.png"}
+        job = {"size": [128, 128]}
         with self.assertRaisesRegex(ValueError, "transparent background"):
             nb3.validate(layer_bytes((64, 64), opaque=True), job)
         with self.assertRaisesRegex(ValueError, "aspect ratio"):
             nb3.validate(layer_bytes((96, 64)), job)
+
+    @patch("editor.tool")
+    def test_editor_does_not_drop_later_meshes(self, get):
+        items = [{"target": f"mesh:{i}"} for i in range(147)]
+        get.side_effect = lambda *a, offset, limit, **kw: {"data": {"items": items[offset:offset + limit]}}
+        self.assertEqual(inspect_all(None, "objects"), items)

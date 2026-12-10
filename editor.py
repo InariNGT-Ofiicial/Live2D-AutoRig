@@ -42,7 +42,7 @@ def isolated_editor():
                 "--profile",
                 "full",
             ],
-            env={k: v for k, v in os.environ.items() if k.upper() != "NB3_API_KEY"},
+            env={k: v for k, v in os.environ.items() if k.upper() not in {"NB3_API_KEY", "PLANNER_API_KEY"}},
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -110,6 +110,17 @@ def tool(rpc, operation_name, **request):
         return json.loads(text)
     except ValueError:
         return text
+
+
+def inspect_all(rpc, scope):
+    items = []
+    while True:
+        batch = tool(rpc, "workspace_inspect", scope=scope, offset=len(items), limit=64)["data"]["items"]
+        if items and batch and batch[0] == items[0]:
+            raise RuntimeError(f"Editor did not advance the {scope} page")
+        items.extend(batch)
+        if len(batch) < 64:
+            return items
 
 
 def perform(rpc, operation, **args):
