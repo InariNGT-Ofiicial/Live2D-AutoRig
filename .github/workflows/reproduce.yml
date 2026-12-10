@@ -1,0 +1,51 @@
+name: Windows Live2D export check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      PYTHONNOUSERSITE: "1"
+      PYTHONUNBUFFERED: "1"
+      PYTHONUTF8: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Install in a fresh virtual environment
+        run: |
+          python --version
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --no-cache-dir -r requirements.txt
+          .\.venv\Scripts\python.exe -m pip check
+
+      - name: Run offline tests
+        run: .\.venv\Scripts\python.exe -X utf8 -m unittest -v
+
+      - name: Download and verify PSD2Live 3.6.7
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'PSD2Live.zip'
+          $editor = Join-Path $env:RUNNER_TEMP 'PSD2Live'
+          $url = 'https://github.com/tsunehimatoi/psd2live/releases/download/v3.6.7/PSD2Live-3.6.7-windows-x64-portable.zip'
+          Invoke-WebRequest -Uri $url -OutFile $archive -MaximumRetryCount 2 -RetryIntervalSec 5
+          $expected = '7505627fafc502bfb7556b59f8948058a976690f51384a280e8df561d3668fdd'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'Unexpected PSD2Live archive SHA-256'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $editor
+          "PSD2LIVE_EXE=$editor\PSD2Live.exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Check 11 mock NB3 calls and real headless export
+        run: .\.venv\Scripts\python.exe -X utf8 tools/reproduce.py

@@ -42,6 +42,7 @@ def isolated_editor():
                 "--profile",
                 "full",
             ],
+            env={k: v for k, v in os.environ.items() if k.upper() != "NB3_API_KEY"},
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
