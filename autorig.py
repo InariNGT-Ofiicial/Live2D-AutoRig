@@ -11,6 +11,8 @@ import numpy as np
 from PIL import Image
 
 from editor import editor_path, inspect_all, isolated_editor, perform, tool
+from head_motion import Parallax, neutral_keys, select_mode
+from cylindrical_x_rig import apply_cylindrical_x_rig
 import rig_plan
 from qa import run_qa_gate
 
@@ -192,11 +194,19 @@ def apply_2x2_9axis_warp(
     fn_params,
     meshes: list[str] | None = None,
     need_rot_anchor: bool = True,
+    extra_turn: bool = False,
+    frame: str = "legacy",
 ) -> bool:
-    """Create a fold-free 2x2 canvas_warp in exact canvas-pixel space (always parented under a rotation deformer!)."""
+    """Build a 2x2 warp and report the editor's geometry diagnostics."""
+    if frame == "local":
+        # The new rotation parent has its own local coordinates. A canvas-space
+        # offset here turns foreshortening into a one-sided translation.
+        bounds = dict(bounds, x=-bounds["w"] / 2, y=-bounds["h"] / 2)
     if need_rot_anchor:
         aid = f"Anchor_{warp_id}"
-        origin = [round(bounds["x"] + bounds["w"] * 0.5, 1), round(bounds["y"] + bounds["h"] * 0.5, 1)]
+        origin = [0.0, 0.0] if frame != "legacy" else [
+            round(bounds["x"] + bounds["w"] * 0.5, 1), round(bounds["y"] + bounds["h"] * 0.5, 1)
+        ]
         if meshes:
             perform(
                 r,
@@ -247,11 +257,13 @@ def apply_2x2_9axis_warp(
         )
     wt = f"warp:{warp_id}"
     keys = [{X: ax, Y: ay} for ay in (-30.0, 0.0, 30.0) for ax in (-30.0, 0.0, 30.0)]
+    if extra_turn:
+        keys = [{"ParamAngleX2": ax} for ax in (-30.0, 0.0, 30.0)]
     perform(r, "keyform_apply", changes=[dict(op="seed", target=wt, key=k) for k in keys])
     bw, bh = float(bounds["w"]), float(bounds["h"])
     safe_all = True
     for k in keys:
-        ax, ay = k[X], k[Y]
+        ax, ay = (k["ParamAngleX2"], 0) if extra_turn else (k[X], k[Y])
         if abs(ax) < 1e-6 and abs(ay) < 1e-6:
             continue
         nx, ny = ax / 30.0, ay / 30.0
@@ -280,7 +292,54 @@ def apply_2x2_9axis_warp(
     return safe_all
 
 
-def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=None):
+def apply_depth_face(r, depth, boxes, meshes, targets, turns, sides, side_turn, cheek_control):
+    """Build facial planes independently of optional expression controls."""
+    if "warp:DeformFaceContour" not in targets:
+        raise ValueError("The editor did not import a face contour for parallax")
+    bounds = union_bbox(boxes, ["face"], pad=36)
+    if side_turn or cheek_control:
+        bounds.update(x=-bounds["w"] / 2, y=-bounds["h"] / 2)
+    parent = dict(meshes=[], deformer_id="DeformFaceContour", add_to="parent_of_deformer")
+    perform(r, "canvas_rotation", id="Anchor_FaceJaw", name="Anchor_FaceJaw",
+            origin=[0, 0], angle=0, **parent)
+    perform(r, "canvas_warp", id="Warp9AxFaceJaw", name="Warp9AxFaceJaw",
+            bounds=bounds, rows=4, columns=4, **parent)
+    keys = [{X: x, Y: y} for x, y in product((-30, 0, 30), repeat=2)]
+    target = "warp:Warp9AxFaceJaw"
+    perform(r, "keyform_apply", changes=[dict(op="seed", target=target, key=k) for k in keys])
+    for key in keys:
+        if key[X] or key[Y]:
+            ops = depth.jaw(bounds, key[X] / 30, key[Y] / 30)
+            for start in range(0, len(ops), 16):
+                result = perform(r, "rig_deform", changes=[dict(target=target, key=key, operations=ops[start:start+16])])
+                if not result.get("data", {}).get("geometry_diagnostics", {}).get("safe", True):
+                    raise ValueError(f"Unsafe jaw geometry at {key}")
+    turns.append("Warp9AxFaceJaw")
+    eyes = [f"{part}-{side}" for part in ("eyewhite", "eyelash", "irides", "lower_lash", "smile_lash")
+            for side in ("l", "r")]
+    for suffix, plane, deformer, layers, pad in [
+        ("Face", "face", "DeformFaceContour", ["face"], 36),
+        ("Eyes", "eyes", "DeformEyes", eyes, 36),
+        ("Brows", "eyes", "DeformBrows", ["eyebrow-l", "eyebrow-r"], 28),
+        ("Nose", "nose", None, ["nose"], 28),
+        ("Mouth", "mouth", "DeformMouthShapeBoth", ["mouth", "lip_closed"], 32),
+        ("FrontHair", "front_hair", "DeformHairFrontPhysics", ["front hair"], 32),
+    ]:
+        box = union_bbox(boxes, layers, pad=pad)
+        if not box or (deformer and f"warp:{deformer}" not in targets):
+            continue
+        mids = None if deformer else [meshes["nose"]]
+        for extra, prefix, log in [(False, "Warp9Ax", turns), (True, "WarpX2", sides)]:
+            if (extra and not side_turn) or (not extra and plane == "face"):
+                continue
+            wid = prefix + suffix
+            if not apply_2x2_9axis_warp(r, wid, deformer, box, depth.feature(plane, extra),
+                                        meshes=mids, extra_turn=extra, frame="local" if side_turn else "portrait"):
+                raise ValueError(f"Unsafe parallax geometry in {wid}")
+            log.append(wid)
+
+
+def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=None, head_mode=None):
     psd_path = psd_path.resolve(strict=True)
     out_dir = out_dir.resolve()
     model_dir = out_dir / "runtime_4k"
@@ -288,13 +347,27 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
         raise FileExistsError(f"Choose a fresh output directory: {out_dir}")
     if ref_path is not None:
         ref_path = ref_path.resolve(strict=True)
-    overrides = json.loads(overrides_path.read_text(encoding="utf-8"))
+    overrides = json.loads(overrides_path.read_text(encoding="utf-8-sig"))
+    mode = select_mode(overrides, flow_path, head_mode)
+    planar = mode == "planar"
+    cylindrical = mode == "cylindrical-x"
+    lock_xy = mode in ("parallax", "planar", "cylindrical-x")
+    enable_p9 = mode == "parallax" or (mode == "flow" and overrides.get("enable_9axis_parallax", False))
+    side_turn = mode in ("parallax", "flow") and overrides.get("enable_side60", True)
+    brow_alpha = float(overrides.get("brow_over_bangs_opacity", 0.72)) if overrides.get(
+        "translucent_brows_over_bangs", False
+    ) else 1.0
+    if not 0 <= brow_alpha <= 1:
+        raise ValueError("brow_over_bangs_opacity must be between 0 and 1")
     print("[1/3] Checking PSD layers and metadata")
     qa_report = run_qa_gate(psd_path, out_dir / "qa_gate", ref_path)
     if not qa_report["gate_passed"]:
         raise ValueError("PSD quality check failed. See qa_gate/QA_gate_report.json")
     canvas_w, canvas_h = qa_report["canvas_size"]
     planned = rig_plan.load_rig_plan(psd_path, qa_report["layers"])
+    qa_bboxes = {it["name"]: [float(v) for v in it["bbox"]] for it in qa_report["layers"]}
+    px = overrides.get("parallax_9axis", {})
+    depth = Parallax(qa_bboxes.get("face"), px) if mode == "parallax" else None
     if flow_path is not None:
         flow_path = flow_path.resolve(strict=True)
         data = json.loads(flow_path.read_text(encoding="utf-8"))
@@ -310,7 +383,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
 
     # 2. Stage 2: Automatic pivots, bindings and physics
     print(f"[2/3] Running Auto-Pivot Solver & Unified Skeleton Rig ({canvas_w}x{canvas_h})...")
-    diagnostics = {"psd": str(psd_path), "canvas_size": [canvas_w, canvas_h]}
+    diagnostics = {"psd": str(psd_path), "canvas_size": [canvas_w, canvas_h], "head_mode": mode}
 
     with isolated_editor() as r:
         perform(r, "project_import_psd", path=str(psd_path))
@@ -457,21 +530,36 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
             perform(r, "object_edit_appearance", edits=bind_edits)
         diagnostics["bound_count"] = len(bind_edits)
 
-        # Classic anime eyebrow-over-bangs rendering: lift eyebrows cleanly above front hair & multi-strand bangs
+        # Apply opacity at every authored key so a raised brow keeps its transparency.
+        diagnostics["brow_opacity"] = {}
         for brow_nm in ("eyebrow-l", "eyebrow-r"):
             if brow_nm in by_name:
+                target = f"mesh:{by_name[brow_nm]}"
                 try:
-                    perform(r, "layer_draw_order", target=f"mesh:{by_name[brow_nm]}", order=880)
+                    perform(r, "layer_draw_order", target=target, order=880)
+                    if brow_alpha < 1:
+                        axes = tool(r, "workspace_inspect", scope="objects", target=target)["data"].get("axes", {})
+                        perform(r, "keyform_apply", changes=[
+                            dict(op="set", target=target, key=dict(zip(axes, vals)), channels={"opacity": brow_alpha})
+                            for vals in product(*axes.values())
+                        ])
+                        diagnostics["brow_opacity"][brow_nm] = brow_alpha
                 except Exception as exc:
-                    diagnostics.setdefault("warnings", []).append(str(exc)[:240])
+                    diagnostics.setdefault("warnings", []).append(f"{brow_nm}: {exc}"[:240])
 
         # 2b. Anchor eyes, brows, mouth & nose strictly onto the face deformer (and optionally lock native face contour
         #     when the head is already driven by a full-amplitude optical-flow warp).
         anchored = []
-        if overrides.get("anchor_features_to_face_skin", True):
+        if lock_xy or overrides.get("anchor_features_to_face_skin", True):
             lock_targets = []
-            if overrides.get("lock_native_face_nine_pose", True):
+            if lock_xy or overrides.get("lock_native_face_nine_pose", True):
                 lock_targets += ["warp:DeformFaceNinePose", "warp:DeformFaceContour"]
+            if lock_xy:
+                lock_targets += [
+                    "warp:DeformHeadContainer", "warp:DeformIrisPreserveL", "warp:DeformIrisPreserveR",
+                    "warp:DeformEarOcclusionL", "warp:DeformEarOcclusionR",
+                    "warp:DeformHairFrontFollow", "warp:DeformHairBackFollow",
+                ]
             lock_targets += [
                 "warp:DeformEyeShapeL",
                 "warp:DeformEyeShapeR",
@@ -484,19 +572,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 if fw in obj_targets:
                     axes = tool(r, "workspace_inspect", scope="objects", target=fw)["data"].get("axes", {})
                     if axes:
-                        ax_names = list(axes.keys())
-                        rest_key = {ax: 0.0 for ax in ax_names}
-                        changes = [
-                            dict(
-                                op="copy",
-                                target=fw,
-                                key=dict(zip(ax_names, comb)),
-                                channels=["geometry"],
-                                **{"from": rest_key},
-                            )
-                            for comb in product(*(axes[ax] for ax in ax_names))
-                            if dict(zip(ax_names, comb)) != rest_key
-                        ]
+                        changes = neutral_keys(fw, axes, lock_xy, overrides.get("enable_gravity_hair", True))
                         if changes:
                             perform(r, "keyform_apply", changes=changes)
                             anchored.append(fw)
@@ -732,6 +808,8 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
 
         # 2f. Unified Kinematic Spine + Shoulders + Neck using Auto-Solved Pivots & Replayable Overrides
         sp_cfg = overrides["spine"]
+        if planar or cylindrical:
+            sp_cfg = dict(sp_cfg, head_x_deg=0, neck_head_x_deg=0)
         spine_ok = []
         if "warp:DeformBodyZBreath" in obj_targets and "JointSpine" in pivots:
             perform(
@@ -1001,7 +1079,6 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 )
             )
 
-        qa_bboxes = {it["name"]: [float(v) for v in it["bbox"]] for it in qa_report["layers"]}
         diagnostics["planned_physics"] = rig_plan.apply_physics(
             planned, qa_bboxes, pivots, phys_candidates, p_cfg
         )
@@ -1009,13 +1086,43 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
         s_curve_ok = []
         grav_ok = []
         p9_ok = []
+        side60_ok = []
+        if side_turn:
+            ensure_param("ParamAngleX2", -30.0, 30.0)
+            side60_ok.append("ParamAngleX2[-30,+30]")
+        moved = set()
+
+        def move_strand(names):
+            # Wrap a bow and its tassel while they still share a parent, before the
+            # separate pendulum joints are created. Fixed meshes can still turn.
+            group = [n for n in names if n in by_name and n in qa_bboxes and n not in moved
+                     and planned.get(n, {}).get("parent") != "body"]
+            if not group or (group[0] in front_strand_names and front_parent == "DeformHairFrontPhysics"
+                             and "front hair" in by_name and planned.get(group[0], {}).get("parent", "auto") == "auto"):
+                return
+            name = group[0]
+            fn = depth.strand(name, qa_bboxes[name])
+            if not fn:
+                return
+            bounds = union_bbox(qa_bboxes, group, pad=26)
+            mids = [by_name[n] for n in group]
+            suffix = name.replace(" ", "_")
+            wid = f"Warp9Ax_{suffix}"
+            if not apply_2x2_9axis_warp(r, wid, None, bounds, fn, meshes=mids, frame="local"):
+                raise ValueError(f"Unsafe parallax geometry in {wid}")
+            moved.update(group)
+            p9_ok.append(wid)
+            if side_turn:
+                wid = f"WarpX2_{suffix}"
+                if not apply_2x2_9axis_warp(r, wid, None, bounds, lambda x, y: fn(x * depth.extra, 0),
+                                            meshes=mids, extra_turn=True, frame="local"):
+                    raise ValueError(f"Unsafe parallax geometry in {wid}")
+                side60_ok.append(wid)
         enable_2seg = bool(overrides.get("enable_2seg_hair", True))
         enable_grav = bool(overrides.get("enable_gravity_hair", True))
-        enable_p9 = bool(overrides.get("enable_9axis_parallax", True))
         g_cfg = overrides.get("gravity", {"head_z_deg": 25.0, "body_z_deg": 6.5})
         head_z_deg = float(g_cfg.get("head_z_deg", 25.0))
         body_z_deg = float(g_cfg.get("body_z_deg", 6.5))
-        px = overrides.get("parallax_9axis", {})
         face_cy = (
             ((qa_bboxes["face"][1] + qa_bboxes["face"][3]) * 0.5) if "face" in qa_bboxes else canvas_h * 0.5
         )
@@ -1024,7 +1131,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
             """Return (bounds, fn_params, is_leaf_inside_joint) for a strand's 2.5D 9-axis parallax warp.
             Rule: warps ABOVE a child Joint rotation use pure translation (sx=sy=1.0 -> zero origin.x*(1-sx) jump!).
             Leaf warps INSIDE Joint (no child rotation, e.g. ears & bow mesh) get full 3D foreshortening (sx/sy)!"""
-            if not enable_p9 or cfg_key not in qa_bboxes:
+            if depth or not enable_p9 or cfg_key not in qa_bboxes:
                 return None
             if cfg_key in ("bang_l", "bang_c", "bang_r"):
                 b = union_bbox(qa_bboxes, mnames, pad=22.0)
@@ -1200,6 +1307,8 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 )
 
             # Step B: Non-leaf 2.5D 9-Axis Parallax Warp (pure translation above Joint -> exact pixel space, zero shift)
+            if depth:
+                move_strand(mnames)
             if p9_spec is not None and not p9_spec[2]:
                 b9, fn9, _ = p9_spec
                 try:
@@ -1324,6 +1433,12 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
         diagnostics["s_curve_2seg_tails"] = s_curve_ok
         diagnostics["gravity_strands"] = grav_ok
 
+        if depth:
+            for name in qa_bboxes:
+                move_strand([name])
+            apply_depth_face(r, depth, qa_bboxes, by_name, obj_targets, p9_ok, side60_ok, side_turn,
+                             overrides.get("enable_vbridger", True))
+
         # 2h. M2.2 VBridger-Style Advanced Expressiveness (ParamMouthX, ParamCheekPuff, ParamBrowL/RForm)
         vb_ok = []
         if overrides.get("enable_vbridger", True):
@@ -1385,7 +1500,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
 
             # 2) 3/4 Anime V-Chin & Cheek-Slim Sculpting on DeformFaceContour (eliminates puffy cheeks & aligns chin apex directly under mouth)
             if (
-                overrides.get("enable_9axis_parallax", True)
+                enable_p9 and not depth
                 and "warp:DeformFaceContour" in obj_targets
                 and "face" in qa_bboxes
             ):
@@ -1653,7 +1768,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
         diagnostics["vbridger_params"] = vb_ok
 
         # 2h2. Face-Core Multi-Depth 2.5D 9-Axis Parallax (every warp parented under a 0-deg rotation anchor -> exact pixel space)
-        if enable_p9:
+        if enable_p9 and not depth:
             # Plane +1.5: Eyes (only create if non-zero relief is requested; 0.0 = strictly glued onto face mesh)
             eye_b = union_bbox(
                 qa_bboxes,
@@ -1747,15 +1862,19 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 ):
                     p9_ok.append("Warp9AxFrontHair")
         diagnostics["parallax_9axis_modules"] = p9_ok
+        if cylindrical:
+            skip = {n for n, settings in planned.items() if settings["parent"] == "body"}
+            if front_parent == "DeformHairFrontPhysics" and "front hair" in by_name:
+                skip.update(n for n in front_strand_names if planned.get(n, {}).get("parent", "auto") == "auto")
+            diagnostics["cylindrical_x_modules"] = apply_cylindrical_x_rig(
+                r, union_bbox, by_name, obj_targets, qa_bboxes, overrides.get("cylindrical_x", {}), skip
+            )
 
         # 2i. Continuous ±60° Extreme Side-Profile Perspective Extension via ParamAngleX2 (Cubism/VTS standard)
         # Keeps ParamAngleX strictly in [-30, +30] so native PSD2Live deformers & clipping masks never break
-        side60_ok = []
-        if overrides.get("enable_side60", True):
+        if side_turn and flow_path:
             try:
                 X2 = "ParamAngleX2"
-                ensure_param(X2, -30.0, 30.0, 0.0)
-                side60_ok.append("ParamAngleX2[-30,+30]")
                 # Extra side-profile head warp wrapping CP1_HeadBase using 0.40x damped horizontal flow
                 # (Naturally foreshortens face + both eyes together with zero nested-warp coordinate drift)
                 if flow_path and flow_path.is_file() and "head_flow_applied" in diagnostics:
@@ -1836,34 +1955,48 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
     refs = m3["FileReferences"]
     stem = m3_path.name.replace(".model3.json", "")
 
-    # Add 1-click crescent smile expression + pout expression into model3.json
+    # Expression deltas are relative to neutral. Eye openness starts at one.
     extra_exps = [
         (
             "笑眼月牙",
             f"{stem}.smile_crescent.exp3.json",
             [
-                {"Id": "ParamEyeLOpen", "Value": 0.0, "Blend": "Overwrite"},
-                {"Id": "ParamEyeROpen", "Value": 0.0, "Blend": "Overwrite"},
-                {"Id": "ParamEyeLSmile", "Value": 1.0, "Blend": "Overwrite"},
-                {"Id": "ParamEyeRSmile", "Value": 1.0, "Blend": "Overwrite"},
-                {"Id": "ParamMouthForm", "Value": 1.0, "Blend": "Overwrite"},
-                {"Id": "ParamMouthOpenY", "Value": 0.42, "Blend": "Overwrite"},
+                {"Id": "ParamEyeLOpen", "Value": -1.0, "Blend": "Add"},
+                {"Id": "ParamEyeROpen", "Value": -1.0, "Blend": "Add"},
+                {"Id": "ParamEyeLSmile", "Value": 1.0, "Blend": "Add"},
+                {"Id": "ParamEyeRSmile", "Value": 1.0, "Blend": "Add"},
+                {"Id": "ParamMouthForm", "Value": 1.0, "Blend": "Add"},
+                {"Id": "ParamMouthOpenY", "Value": 0.42, "Blend": "Add"},
             ],
         ),
         (
             "鼓腮生气",
             f"{stem}.pout_puff.exp3.json",
             [
-                {"Id": "ParamCheekPuff", "Value": 1.0, "Blend": "Overwrite"},
-                {"Id": "ParamMouthX", "Value": -0.65, "Blend": "Overwrite"},
-                {"Id": "ParamMouthForm", "Value": -0.8, "Blend": "Overwrite"},
-                {"Id": "ParamBrowLForm", "Value": 1.0, "Blend": "Overwrite"},
-                {"Id": "ParamBrowRForm", "Value": 1.0, "Blend": "Overwrite"},
+                {"Id": "ParamCheekPuff", "Value": 1.0, "Blend": "Add"},
+                {"Id": "ParamMouthX", "Value": -0.65, "Blend": "Add"},
+                {"Id": "ParamMouthForm", "Value": -0.8, "Blend": "Add"},
+                {"Id": "ParamBrowLForm", "Value": 1.0, "Blend": "Add"},
+                {"Id": "ParamBrowRForm", "Value": 1.0, "Blend": "Add"},
+            ],
+        ),
+        (
+            "委屈低眉",
+            f"{stem}.gentle_sad.exp3.json",
+            [
+                {"Id": "ParamBrowLForm", "Value": -1.0, "Blend": "Add"},
+                {"Id": "ParamBrowRForm", "Value": -1.0, "Blend": "Add"},
+                {"Id": "ParamEyeLOpen", "Value": -0.22, "Blend": "Add"},
+                {"Id": "ParamEyeROpen", "Value": -0.22, "Blend": "Add"},
+                {"Id": "ParamMouthForm", "Value": -0.9, "Blend": "Add"},
             ],
         ),
     ]
     exps = m3.setdefault("FileReferences", {}).setdefault("Expressions", [])
     for ename, efile, eparams in extra_exps:
+        eparams = [item for item in eparams if item["Id"] in existing_params]
+        if not eparams:
+            continue
         (model_dir / efile).write_text(
             json.dumps(
                 {"Type": "Live2D Expression", "FadeInTime": 0.22, "FadeOutTime": 0.22, "Parameters": eparams},
@@ -1933,6 +2066,9 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                     "Minimized": False,
                 }
                 for inp, outp, il, ih, ol, oh, sm in vts_params
+                if outp in existing_params and not (planar and outp in (X, Y, "ParamAngleX2"))
+                and not (cylindrical and outp == Y)
+                and (outp != "ParamAngleX2" or len(side60_ok) > 1)
             ],
             "Hotkeys": [
                 {
@@ -2011,6 +2147,8 @@ def main():
     ap.add_argument("--editor", type=Path, help="Path to PSD2Live.exe (or set PSD2LIVE_EXE)")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--flow", type=Path, help="Optional flow.json generated by fit_grid.py")
+    ap.add_argument("--head-mode", choices=["planar", "parallax", "cylindrical-x"],
+                    help="Lock XY, use depth planes, or project a horizontal turn without --flow")
     ap.add_argument("--ref", type=Path, help="Optional neutral reference used by the pixel gate")
     ap.add_argument("--overrides", type=Path, default=HERE / "rig.json")
     args = ap.parse_args()
@@ -2020,7 +2158,13 @@ def main():
         ap.error("--stop-after plan does not generate images. Remove --nb3.")
     if args.flow and args.stop_after != "export":
         ap.error("--flow applies only to export")
+    if args.head_mode and args.stop_after != "export":
+        ap.error("--head-mode applies only to export")
     if args.stop_after == "export":
+        try:
+            select_mode(json.loads(args.overrides.read_text(encoding="utf-8-sig")), args.flow, args.head_mode)
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
         if args.editor:
             os.environ["PSD2LIVE_EXE"] = str(args.editor)
         try:
@@ -2049,7 +2193,7 @@ def main():
             return
     elif args.out.exists() and any(args.out.iterdir()):
         ap.error("--out must be empty or not yet exist")
-    run_pipeline(psd, args.out, args.overrides, args.flow, args.ref)
+    run_pipeline(psd, args.out, args.overrides, args.flow, args.ref, args.head_mode)
 
 
 if __name__ == "__main__":

@@ -1,13 +1,21 @@
 # PSD2Live and Cubism rigging notes
 
-These notes collect failure modes observed in the original v2.4 workflow. Check the actual [AutoRig implementation](../../../../autorig.py) and the exported model when changing editor versions or character geometry.
+These notes cover the v2.4–2.6 workflows. Check the [AutoRig implementation](../../../../autorig.py) and the exported model when changing editor versions or character geometry.
 
 ## Deformer hierarchy
 
 - **Warp translation jumps.** Nested warp translations have been observed to scale with parent width on export. Where a child warp expects canvas pixels, interpose a `canvas_rotation` anchor such as `Grav_*` or a zero-angle `Anchor_*`. Compare the saved project and the exported runtime at identical parameter values.
 - **Construction order.** In the optional parallax chain, create gravity counter-rotation, parent warp, pendulum rotation and tail warp in that order (`Grav_* → Warp9Ax_* → Joint* → WarpTail_*`). A new warp wrapping an existing rotation can strip its keyforms. Omit stages that do not apply.
-- **Scaling origins.** A non-unit horizontal scale about a nonzero origin can shift vertices by `origin.x * (1 - sx)`. Use a zero-origin scaling anchor or translation only above a rotating child.
+- **Scaling origins.** A non-unit scale can produce a one-sided translation. Check both extremes in the exported runtime. A warp that directly wraps facial artwork uses portrait coordinates. A warp around another rotation uses the child’s local frame. The second parallax turn adds translation only.
 - **Nose geometry.** If wrapping `DeformNoseShapeBoth` produces `GEOMETRY_NEW_DEGENERATE`, target the nose mesh directly and inspect the resulting geometry.
+
+## Choosing and checking a turn
+
+Start from the same PSD and neutral frame for each comparison. With [planar inspection](../../../../head_motion.py), preserve gaze, blink, mouth, Z tilt and physics. In `preview/runtime.json`, `planar_max_vertex_delta` is the largest coordinate change across nine X/Y inputs, measured in model units with physics paused. An active hair simulation may still react to input.
+
+For [cylindrical X](../../../../cylindrical_x_rig.py), evaluate the face, eyes, brows, nose, mouth and bangs at five yaw inputs. The default geometry uses 14° of cylinder rotation at an input of 30. Inspect the far eye, temple seam, nose lead and hanging ornaments. Apply separate mesh warps to a bow and ribbon that already have different parents. Pitch stays locked.
+
+For [depth-based parallax](../../../../head_motion.py), measure the face before tuning horizontal and vertical amplitudes. The five chin weights taper the jaw motion. Keep a shared depth for eyes and brows. Wrap ornaments before creating their separate joints. With either turn method, compare `turn_center_dx_px` in `preview/runtime.json` against the rest pose. Check both signs and inspect the actual artwork for drift. The ±60 labels combine two control values and do not measure physical rotation.
 
 ## Nine-pose head motion
 
@@ -40,9 +48,9 @@ For rigid metal tassels, use `swing` around the suspension point. The original e
 
 ## Expressions and draw order
 
-The original workflow recommends additive expressions when face tracking must remain active. For an eye-open parameter with default 1, an additive value of −1 closes it. The current exporter's extra expressions use `Overwrite`. Inspect each `.exp3.json` and test blinking while the expression is active before claiming additive tracking.
+The exporter adds three `Add` expressions, `smile_crescent`, `pout_puff` and `gentle_sad`, using available parameters. For eye openness starting at 1, −1 closes the eye and −0.22 lowers it to 0.78. Inspect each `.exp3.json` and test the expression with live tracking in the intended host. Editor-generated expressions may use other blend modes.
 
-The public pipeline attempts draw order 880 for the brows. The original 0.72 translucent-brow treatment was an artistic choice. Verify the rendered overlap with the bangs rather than assuming a fixed opacity setting is available.
+The default rig requests draw order 880 and 0.72 opacity at each brow key. Check `diagnostics.brow_opacity`, warnings and the rendered overlap with bangs. Set `translucent_brows_over_bangs` to false to retain imported opacity.
 
 ## Visual checklist
 
@@ -50,6 +58,8 @@ The public pipeline attempts draw order 880 for the brows. The original 0.72 tra
 
 | Plate | Check |
 | --- | --- |
+| `planar_rest.jpg`, `planar_eyes.jpg`, `planar_mouth.jpg` | Compare the PSD and resting runtime, blink and gaze, then mouth form and openness with no head turn. |
+| `cylindrical_full.jpg`, `cylindrical_face.jpg`, `cylindrical_blink_mouth.jpg` | Five isolated horizontal poses, with matching close-ups and a closed-eye speaking test. |
 | `M2_9axis_3x3_grid.jpg` | Cheeks, eye and mouth attachment, hair roots and jaw seams at corner poses. |
 | `M2_angleZ_gravity_strip.jpg` | Head and body tilt in both directions while the hair and tassels drape. |
 | `v21_live_6pose.jpg` | No white or iris leaks during blinks. Compare smile eyes and speech. |

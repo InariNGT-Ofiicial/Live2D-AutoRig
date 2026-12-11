@@ -65,8 +65,11 @@ def fixture(folder, detailed):
     if detailed:
         add("scarf_tip", [620, 730, 687, 958], "#ab3322", "body", "swing")
         add("braid_left", [188, 380, 257, 825], "#7293aa", "head", "strand")
+        # Both meshes share the turn warp but end up under different physics joints.
+        add("ribbon_l", [750, 335, 775, 487], "#a83326")
+        add("bow_l", [708, 278, 820, 358], "#edb551")
         # Independently named meshes also exercise paged editor inspection.
-        for i in range(29):
+        for i in range(27):
             x = 224 + (i % 15) * 37
             y = 818 + (i // 15) * 55
             add(f"panel_{i}", [x, y, x + 30, y + 35], "#efcd68", "body", "fixed")
@@ -212,6 +215,42 @@ def verify(folder, parts, detailed):
             print("- " + message, file=output)
 
 
+def verify_head_mode(folder, mode):
+    target = folder / mode
+    run("autorig.py", "--psd", folder / "export/layers/portrait.psd", "--head-mode", mode,
+        "--ref", folder / "portrait.png", "--out", target)
+    report = read(target / "summary.json")
+    diag = report["diagnostics"]
+    runtime = target / "runtime_4k"
+    refs = read(runtime / report["audit"]["manifest"])["FileReferences"]
+    if diag["head_mode"] != mode or diag.get("head_flow_applied") or diag.get("side60_err"):
+        raise ValueError(f"Conflicting head motion in {mode}")
+    for suffix in ("gentle_sad", "pout_puff", "smile_crescent"):
+        entry = next(x for x in refs["Expressions"] if x["File"].endswith(f".{suffix}.exp3.json"))
+        params = read(runtime / entry["File"])["Parameters"]
+        if not params or any(p["Blend"] != "Add" for p in params):
+            raise ValueError(f"Non-additive {suffix}")
+    mapping = read(runtime / report["audit"]["vtube_json"])["ParameterSettings"]
+    outputs = {m["OutputLive2D"] for m in mapping}
+    turns, side = diag["parallax_9axis_modules"], diag["side60_modules"]
+    if mode == "planar":
+        if turns or side or outputs.intersection({"ParamAngleX", "ParamAngleY", "ParamAngleX2"}):
+            raise ValueError("Planar inspection still drives head XY")
+    elif mode == "cylindrical-x":
+        required = {"WarpXFace", "WarpXEyes", "WarpX_bow_l", "WarpX_ribbon_l"}
+        if turns or side or not required <= set(diag["cylindrical_x_modules"]):
+            raise ValueError("Missing or conflicting cylindrical X warps")
+        if "ParamAngleX" not in outputs or {"ParamAngleY", "ParamAngleX2"} & outputs:
+            raise ValueError("Cylindrical mode needs isolated X control")
+    else:
+        if not {"Warp9AxFaceJaw", "Warp9AxEyes", "Warp9Ax_bow_l"} <= set(turns):
+            raise ValueError("Missing face, eye or ornament turn")
+        if "WarpX2_bow_l" not in side or "ParamAngleX2" not in outputs or len(diag["brow_opacity"]) != 2:
+            raise ValueError("Incomplete extra turn or missing brow keys")
+    count = len(turns) + len(diag.get("cylindrical_x_modules", []))
+    print(f"PASS: {mode}, {count} turn warps, additive expressions and VTS mapping.")
+
+
 if __name__ == "__main__":
     for detailed in (False, True):
         with tempfile.TemporaryDirectory(prefix="autorig-check-") as tmp:
@@ -225,3 +264,6 @@ if __name__ == "__main__":
                 run("autorig.py", "--image", folder / "portrait.png", "--intent", "fixture goal", "--llm",
                     "--nb3", "--ref", folder / "portrait.png", "--out", folder / "export", *extra)
             verify(folder, parts, detailed)
+            verify_head_mode(folder, "parallax" if detailed else "planar")
+            if detailed:
+                verify_head_mode(folder, "cylindrical-x")

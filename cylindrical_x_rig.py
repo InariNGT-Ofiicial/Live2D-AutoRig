@@ -1,0 +1,128 @@
+"""Horizontal turn over the planar baseline. All distances use the measured face width."""
+
+import math
+
+from editor import perform
+
+
+def cyl_proj_dx(x, cx, radius, theta, offset):
+    # Extend the boundary displacement over padding. Clamping the final position
+    # instead would collapse adjacent columns outside the visible cylinder.
+    u = max(-0.96, min(0.96, (x - cx) / radius))
+    angle = max(-0.48 * math.pi, min(0.48 * math.pi, math.asin(u) + theta))
+    return radius * (math.sin(angle) - u) - offset
+
+
+def apply_x_warp(r, name, box, cols, rows, displacement, *, deformer=None, mesh=None):
+    target = f"warp:{name}"
+    parent = (dict(meshes=[mesh], add_to="parent_of_selected") if mesh else
+              dict(meshes=[], deformer_id=deformer, add_to="parent_of_deformer"))
+    w, h = box["w"], box["h"]
+    # This single warp directly wraps a mesh or facial deformer. Its control
+    # points and the projection must share the original portrait coordinates.
+    perform(r, "canvas_rotation", id="Anchor_" + name, name="Anchor_" + name,
+            origin=[0, 0], angle=0, **parent)
+    perform(r, "canvas_warp", id=name, name=name, bounds=box, rows=rows, columns=cols, **parent)
+    perform(r, "keyform_apply", changes=[
+        dict(op="seed", target=target, key={"ParamAngleX": x}) for x in (-30, 0, 30)
+    ])
+    for sign in (-1, 1):
+        ops = []
+        for row in range(rows + 1):
+            last = -math.inf
+            for col in range(cols + 1):
+                u, v = col / cols, row / rows
+                dx = round(displacement(box["x"] + u * w, u, v, sign) / w, 6)
+                if not math.isfinite(dx) or u + dx <= last:
+                    raise ValueError(f"Folded horizontal grid in {name}. Reduce cylindrical rotation.")
+                last = u + dx
+                ops.append(dict(type="translate", delta=[dx, 0], selection={"indices": [row * (cols + 1) + col]}))
+        for i in range(0, len(ops), 16):
+            change = dict(target=target, key={"ParamAngleX": sign * 30}, operations=ops[i:i + 16])
+            result = perform(r, "rig_deform", changes=[change])
+            if not result.get("data", {}).get("geometry_diagnostics", {}).get("safe", True):
+                raise ValueError(f"Unsafe cylindrical geometry in {name}")
+
+
+def apply_cylindrical_x_rig(r, union_bbox, meshes, targets, boxes, cfg, skip):
+    if "face" not in boxes or "warp:DeformFaceContour" not in targets:
+        raise ValueError("Cylindrical turns require a face layer and its contour deformer")
+    l, t, right, bottom = boxes["face"]
+    width, cx = right - l, (l + right) / 2
+    radius = width * cfg.get("cylinder_radius_ratio", 0.471)
+    theta = math.radians(cfg.get("dtheta_deg", 14))
+    if radius <= 0 or not 0 < theta < math.pi / 2:
+        raise ValueError("Use a positive cylinder radius and a turn between 0 and 90 degrees")
+    offset = radius * math.sin(theta) * cfg.get("center_offset_ratio", 0.34)
+    applied = []
+
+    def front(x, u, v, sign):
+        return cyl_proj_dx(x, cx, radius, sign * theta, sign * offset)
+
+    def contour(x, u, v, sign):
+        side = max(-1, min(1, 2 * (x - cx) * sign / width))
+        chin = cfg.get("face_chin_shift_ratio", 0.048)
+        center = chin * (0.45 + 0.55 * v)
+        cheek = cfg.get("face_far_cheek_ratio", 0.014)
+        if side < 0:
+            edge = cfg.get("face_near_shift_ratio", 0.018) * (0.55 + 0.45 * v)
+        elif v <= 0.55:
+            edge = cfg.get("face_far_temple_tuck", -0.010) * (1 - v / 0.55) + cheek * v / 0.55
+        else:
+            edge = cheek + (chin * 0.72 - cheek) * (v - 0.55) / 0.45
+        return sign * width * (center + abs(side) * (edge - center))
+
+    def add(name, layers, cols, rows, fn, pad, deformer=None):
+        box = union_bbox(boxes, layers, pad=pad)
+        if not box or (deformer and f"warp:{deformer}" not in targets):
+            return
+        if not deformer and (layers[0] not in meshes or layers[0] in skip):
+            return
+        apply_x_warp(r, name, box, cols, rows, fn, deformer=deformer,
+                     mesh=None if deformer else meshes[layers[0]])
+        applied.append(name)
+
+    eyes = [f"{part}-{side}" for part in ("eyewhite", "irides", "eyelash", "lower_lash", "smile_lash")
+            for side in ("l", "r")]
+    add("WarpXFace", ["face"], 6, 4, contour, 12, "DeformFaceContour")
+    add("WarpXEyes", eyes, 6, 2, front, 30, "DeformEyes")
+    add("WarpXBrows", ["eyebrow-l", "eyebrow-r"], 6, 2, front, 24, "DeformBrows")
+    add("WarpXNose", ["nose"], 2, 2, lambda *a: front(*a) * cfg.get("nose_lead_mult", 1.08), 24)
+    add("WarpXMouth", ["mouth", "lip_closed"], 4, 2, lambda *a: front(*a) * cfg.get("mouth_mult", 0.96),
+        28, "DeformMouthShapeBoth")
+    add("WarpXFrontHair", ["front hair"], 6, 2, front, 24, "DeformHairFrontPhysics")
+    for layer in ("bang_l", "bang_c", "bang_r"):
+        add("WarpX_" + layer, [layer], 4, 2, front, 18)
+
+    # Mesh targets now sit inside their own joints. Never select ornaments with
+    # different parents together, even when they share the same projection.
+    for layer, (x0, y0, x1, y1) in boxes.items():
+        kind = layer.removesuffix("_l").removesuffix("_r")
+        left = (x0 + x1) / 2 < cx
+        span = x1 - x0 + 40
+        if layer in ("ears-l", "ears-r"):
+            if (y0 + y1) / 2 >= (t + bottom) / 2 - (y1 - y0) / 4:
+                continue
+            kind = "ear"
+        if kind not in ("ear", "bow", "ribbon", "side_hair", "back hair", "back_strand", "twintail"):
+            continue
+
+        def shift(x, u, v, sign):
+            near = left == (sign > 0)
+            if kind == "side_hair":
+                outer = 1 - u if left else u
+                if near:
+                    boundary = cx + (-1 if left else 1) * width * 0.43
+                    return front(boundary, u, v, sign) * (1 + 0.30 * outer) * (1 - 0.15 * v)
+                return sign * width * (0.010 - 0.032 * outer)
+            if kind in ("bow", "ribbon"):
+                scale = width * 0.015 if near else -span * 0.18
+                return sign * width * (0.052 if near else -0.028) + (u - 0.5) * scale
+            if kind == "ear":
+                base = -sign * width * (0.032 if near else 0.044)
+                return base * (1 - 0.30 * v) + (u - 0.5) * span * (0.04 if near else -0.10)
+            return sign * width * {"back hair": -0.056, "back_strand": -0.042, "twintail": -0.032}[kind]
+
+        size = 3 if kind == "side_hair" else 2
+        add("WarpX_" + layer.replace(" ", "_"), [layer], size, size, shift, 20)
+    return applied

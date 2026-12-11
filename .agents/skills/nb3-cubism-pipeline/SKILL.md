@@ -2,9 +2,9 @@
 name: nb3-cubism-pipeline
 description: >-
   Use Live2D AutoRig to plan character-specific layers from a portrait and motion brief,
-  prepare Nano Banana 3 transparent parts, validate a layered PSD, fit optional nine-pose
-  head motion, or rig and inspect a PSD2Live Cubism runtime package. 适用于定妆图拆层、
-  分层 PSD 建模、网格与物理绑定、口型和转头验收。
+  prepare Nano Banana 3 transparent parts, validate a layered PSD, choose planar, cylindrical,
+  parallax or grid-based head motion, or inspect a PSD2Live Cubism export. 适用于定妆图拆层、
+  分层 PSD 建模、网格与物理绑定、平面验收、水平转头与九向视差。
 ---
 
 # NB3 → PSD2Live → Cubism
@@ -48,9 +48,11 @@ Inspect `layers/rest.png`, `layers/layer_fit.json`, `qa_gate/QA_gate_report.json
 
 Resolve failed checks before export. For a revised plan in a fresh output directory, pass `--plan inputs/revised.json --reuse-parts build/parts/nb3` with the same image to reuse matching generation requests.
 
-## 3. Fit optional 3×3 head motion
+## 3. Choose a head motion method
 
-Use a square grid with the neutral view in the middle, X from −30 to +30 across columns, Y from +30 to −30 down rows. Lock the shoulders, framing and scale. Use a clean white background without labels or borders. Set `--size` to the actual square PSD side in pixels. Skip this stage and omit `--flow` for rectangular PSDs or when no matching grid is available.
+Choose from the requested movements and [available evidence](../../../README.md#选择头部动作). For a front-facing blink, gaze, mouth or tilt check, use `--head-mode planar`. For a horizontal turn with changing eye widths, use `--head-mode cylindrical-x`. For yaw and pitch without a grid, use `--head-mode parallax`. Both turn modes need a named `face` layer. For these three modes skip grid fitting and **replace** the entire `--flow build/flow/flow.json` pair in stage 4 with the chosen option. Omit both options for the default editor rig. Give each comparison its own output directory.
+
+For a matching square PSD and nine-pose reference, use a square grid with the neutral view in the middle, X from −30 to +30 across columns, Y from +30 to −30 down rows. Lock the shoulders, framing and scale. Use a clean white background without labels or borders. Set `--size` to the actual square PSD side in pixels.
 
 ```powershell
 & $py -X utf8 fit_grid.py --grid inputs/poses.png --size 1280 --out build/flow
@@ -64,7 +66,7 @@ Inspect `aligned_cells/`, registration shifts and the nine lattice checks in `bu
 & $py -X utf8 autorig.py --psd build/parts/layers/portrait.psd --ref inputs/neutral.png --flow build/flow/flow.json --overrides rig.json --out build/rig
 ```
 
-Check `summary.json` for applied mesh, parent, physics and flow decisions, warnings and actual texture sizes. Verify `SHA256SUMS.json` against `runtime_4k/`. Deliver the editable `.psd2live` project and the entire runtime directory when requested. The directory name alone does not guarantee a single 4096×4096 atlas. This command does not export `.cmo3`.
+Check `summary.json` for `diagnostics.head_mode`, applied mesh, parent, physics and turn modules, warnings and actual texture sizes. Verify `SHA256SUMS.json` against `runtime_4k/`. Deliver the editable `.psd2live` project and the entire runtime directory when requested. The directory name alone does not guarantee a single 4096×4096 atlas. This command does not export `.cmo3`.
 
 ## 5. Verify the rendered motion
 

@@ -78,6 +78,101 @@ def plate(images, columns, width=248, height=248):
     return sheet
 
 
+def planar_checks(page, out_dir):
+    """Inspect head lock separately from gaze, Z tilt and time-dependent physics."""
+    pose(page)
+    rest = capture(page)
+    with Image.open(out_dir.parent / "qa_gate/QA_rest_composite.png") as flat:
+        flat.thumbnail(rest.size, Image.Resampling.LANCZOS)
+        canvas = Image.new("RGBA", rest.size)
+        canvas.paste(flat, ((rest.width - flat.width) // 2, (rest.height - flat.height) // 2))
+    plate([(canvas, "PSD 静止合成"), (rest, "运行包默认姿态")], 2, 360, 360).save(
+        out_dir / "planar_rest.jpg", quality=94)
+    pids = set(page.evaluate("probe.pids"))
+    groups = {
+        "planar_eyes.jpg": [
+            ("正面", {}), ("半闭", {"ParamEyeLOpen": 0.5, "ParamEyeROpen": 0.5}),
+            ("闭眼", {"ParamEyeLOpen": 0, "ParamEyeROpen": 0}),
+            ("视线 X −1", {"ParamEyeBallX": -1}), ("视线 X +1", {"ParamEyeBallX": 1}),
+            ("视线 Y +1", {"ParamEyeBallY": 1}),
+        ],
+        "planar_mouth.jpg": [
+            (f"开度 {op}   嘴形 {form:+d}", {OPEN: op, FORM: form})
+            for op in (0, 1) for form in (-1, 0, 1)
+        ],
+    }
+    for name, group in groups.items():
+        shots = []
+        for label, params in group:
+            if params.keys() <= pids:
+                pose(page, params)
+                shots.append((capture(page), label))
+        if shots:
+            plate(shots, 3).save(out_dir / name, quality=94)
+    # Compare actual Cubism vertices with physics paused, using model coordinates.
+    return page.evaluate("""() => {
+        probe.pose({}, 0, false);
+        const base = probe.metric(true);
+        let maxDelta = 0;
+        for (const x of [-30, 0, 30]) for (const y of [-30, 0, 30]) {
+            probe.pose({ParamAngleX:x, ParamAngleY:y}, 0, false);
+            probe.metric(true).forEach((d, i) => d.xy.forEach((v, j) => {
+                maxDelta = Math.max(maxDelta, Math.abs(v - base[i].xy[j]));
+            }));
+        }
+        probe.pose();
+        return maxDelta;
+    }""")
+
+
+def turn_offsets(page, extra):
+    """Measure the actual exported planes with gaze, body angles and physics held still."""
+    return page.evaluate("""extra => {
+        const units = probe.raw._model.canvasinfo.PixelsPerUnit;
+        probe.pose({}, 0, false);
+        const rest = probe.metric();
+        const results = {};
+        for (const angle of (extra ? [-60, -30, 30, 60] : [-30, 30])) {
+            const x = Math.sign(angle) * 30;
+            probe.pose({ParamAngleX:x, ...(extra ? {ParamAngleX2:angle-x} : {})}, 0, false);
+            const row = {};
+            probe.metric().forEach((part, i) => {
+                row[part.name] = +((part.center[0] - rest[i].center[0]) * units).toFixed(3);
+            });
+            results[angle] = row;
+        }
+        probe.pose();
+        return results;
+    }""", extra)
+
+
+def horizontal_checks(page, out_dir):
+    pose(page)
+    # Project the resting face into the current viewport. Use the same framing
+    # for every shot so recentering does not hide drift during the turn.
+    crop = page.evaluate("""() => {
+        const face = probe.metric().find(d => d.name === 'face');
+        if (!face) return [0, 0, 720, 720];
+        const [l,t,r,b] = face.bounds, m = probe.model;
+        const {PixelsPerUnit:s, CanvasOriginX:x, CanvasOriginY:y} = probe.raw._model.canvasinfo;
+        const cx = m.x + m.scale.x * (x + (l+r)*s/2);
+        const cy = m.y + m.scale.y * (y - (t+b)*s/2);
+        const h = Math.max((r-l)*0.95,(b-t)*0.78)*s*m.scale.x;
+        return [cx-h,cy-h,cx+h,cy+h].map(Math.round);
+    }""")
+    full, faces, expressions = [], [], []
+    for ax in (-30, -15, 0, 15, 30):
+        label = f"X={ax:+d}"
+        pose(page, {X: ax})
+        shot = capture(page)
+        full.append((shot, label))
+        faces.append((shot.crop(crop), label))
+        pose(page, {X: ax, "ParamEyeLOpen": 0, "ParamEyeROpen": 0, OPEN: 0.75, FORM: 0.6})
+        expressions.append((capture(page).crop(crop), label + "  闭眼开口"))
+    for name, group in [("full", full), ("face", faces), ("blink_mouth", expressions)]:
+        plate(group, 5, 280, 280).save(out_dir / f"cylindrical_{name}.jpg", quality=94)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--build", required=True, type=Path)
@@ -90,7 +185,9 @@ def main():
     diag = summary["diagnostics"]
     model = args.build / "runtime_4k" / summary["audit"]["manifest"]
     s_curve_ok = diag.get("s_curve_2seg_tails", [])
-    side60_ok = "WarpSide60Head(±30°extra)" in diag.get("side60_modules", [])
+    side60_ok = any(name.startswith("Warp") for name in diag.get("side60_modules", []))
+    planar = diag.get("head_mode") == "planar"
+    cylindrical = diag.get("head_mode") == "cylindrical-x"
     out_dir = args.build / "preview"
     out_dir.mkdir(exist_ok=True)
     poses = [
@@ -160,11 +257,16 @@ def main():
             args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         )
         p = model_page(browser, args.vendor, model)
-        shots = []
-        for lbl, vals in poses:
-            pose(p, vals, ticks=30)
-            shots.append((capture(p), lbl))
-        plate(shots, 3).save(out_dir / "v21_live_6pose.jpg", quality=94)
+        if planar:
+            max_xy_delta = planar_checks(p, out_dir)
+        elif cylindrical:
+            horizontal_checks(p, out_dir)
+        else:
+            shots = []
+            for lbl, vals in poses:
+                pose(p, vals, ticks=30)
+                shots.append((capture(p), lbl))
+            plate(shots, 3).save(out_dir / "v21_live_6pose.jpg", quality=94)
 
         # Render M2 VBridger close-up expression plate (strict 1:1 crop)
         if {"ParamMouthX", "ParamCheekPuff", "ParamBrowLForm", "ParamBrowRForm"}.issubset(
@@ -207,12 +309,13 @@ def main():
             plate(s60_shots, 5, width=260, height=260).save(out_dir / "M2_side60_turn_strip.jpg", quality=94)
 
         # Render M3.1 Full 3x3 9-Axis Head-Turn Verification Grid (X∈{-30,0,+30} × Y∈{+30,0,-30})
-        g9_shots = []
-        for ay in (30, 0, -30):
-            for ax in (-30, 0, 30):
-                pose(p, {X: ax, Y: ay}, ticks=35)
-                g9_shots.append((capture(p), f"X={ax:+d}, Y={ay:+d}"))
-        plate(g9_shots, 3).save(out_dir / "M2_9axis_3x3_grid.jpg", quality=94)
+        if not planar and not cylindrical:
+            g9_shots = []
+            for ay in (30, 0, -30):
+                for ax in (-30, 0, 30):
+                    pose(p, {X: ax, Y: ay}, ticks=35)
+                    g9_shots.append((capture(p), f"X={ax:+d}, Y={ay:+d}"))
+            plate(g9_shots, 3).save(out_dir / "M2_9axis_3x3_grid.jpg", quality=94)
 
         # Render AngleZ + BodyAngleZ Earth-Gravity Hair Follow Verification Strip
         gz_shots = []
@@ -223,9 +326,16 @@ def main():
 
         meta = p.evaluate("probe.meta")
         pids = p.evaluate("probe.pids")
+        if cylindrical or diag.get("head_mode") == "parallax":
+            offsets = turn_offsets(p, side60_ok)
 
         browser.close()
     data = {"parts": len(meta), "masks": sum(v["maskCount"] > 0 for v in meta), "parameters": pids}
+    if planar:
+        data["planar_max_vertex_delta"] = max_xy_delta
+        print(f"Maximum vertex change under isolated X/Y input: {max_xy_delta:.8g} model units")
+    if cylindrical or diag.get("head_mode") == "parallax":
+        data["turn_center_dx_px"] = offsets
     (out_dir / "runtime.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
     print(f"Rendered {len(meta)} drawables with {len(pids)} parameters to {out_dir}")
 

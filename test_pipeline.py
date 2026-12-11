@@ -14,6 +14,55 @@ from psd_tools.api.layers import PixelLayer
 
 from qa import run_qa_gate
 from autorig import run_pipeline
+from head_motion import Parallax, neutral_keys, select_mode
+from cylindrical_x_rig import cyl_proj_dx
+
+
+class HeadMotionTests(unittest.TestCase):
+    def test_modes_keep_existing_inputs_and_reject_conflicting_drivers(self):
+        self.assertEqual(select_mode({}, None), "native")
+        self.assertEqual(select_mode({"enable_9axis_parallax": True}, "grid.json"), "flow")
+        self.assertEqual(select_mode({"planar_lock_xy": True}, None), "planar")
+        for mode in ("parallax", "planar", "cylindrical-x"):
+            with self.assertRaises(ValueError):
+                select_mode({}, "grid.json", mode)
+        with self.assertRaisesRegex(ValueError, "face"):
+            Parallax(None, {})
+
+    def test_cylinder_preserves_padded_edges_and_swaps_near_and_far(self):
+        points = np.linspace(-220, 220, 441)
+        def turn(sign):
+            return points + [cyl_proj_dx(x, 0, 165, sign * 0.244, sign * 13.5) for x in points]
+        left, rest, right = map(turn, (-1, 0, 1))
+        np.testing.assert_allclose(rest, points, atol=1e-8)
+        np.testing.assert_allclose(left, -right[::-1], atol=1e-8)
+        self.assertTrue((np.diff(right) > 0).all())
+        self.assertGreater(right[160] - right[110], 50)
+        self.assertLess(right[330] - right[280], 50)
+
+    def test_neutralizing_turn_leaves_gaze_and_blink_independent(self):
+        axes = {"ParamAngleX": [-30, 0, 30], "ParamEyeLOpen": [0, 1], "ParamEyeBallX": [-1, 0, 1]}
+        edits = neutral_keys("warp:DeformEyeShapeL", axes, True)
+        self.assertEqual(len(edits), 12)
+        for edit in edits:
+            self.assertEqual(edit["from"], dict(edit["key"], ParamAngleX=0))
+
+    def test_depth_scales_with_face_and_jaw_stays_ordered(self):
+        depth = Parallax([200, 100, 600, 600], {})
+        larger = Parallax([500, 200, 1300, 1200], {})
+        nose = depth.feature("nose")
+        self.assertGreater(nose(1, 0)[0], depth.feature("eyes")(1, 0)[0])
+        self.assertLess(depth.strand("back hair", [0, 0, 900, 800])(1, 0)[0], 0)
+        self.assertAlmostEqual(larger.feature("nose")(1, 0)[0], 2 * nose(1, 0)[0])
+        rest = np.stack(np.meshgrid(np.linspace(0, 1, 5), np.linspace(0, 1, 5)), axis=-1)
+        for x in (-1, 0, 1):
+            for y in (-1, 0, 1):
+                ops = depth.jaw({"w": 472, "h": 572}, x, y)
+                grid = rest + np.array([op["delta"] for op in ops]).reshape(5, 5, 2)
+                self.assertTrue((np.diff(grid[:, :, 0], axis=1) > 0).all())
+                self.assertTrue((np.diff(grid[:, :, 1], axis=0) > 0).all())
+                if x == y == 0:
+                    np.testing.assert_array_equal(grid, rest)
 
 
 class PipelineTests(unittest.TestCase):
