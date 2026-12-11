@@ -31,7 +31,7 @@ def sha256_file(p: Path) -> str:
 
 
 def get_mesh_bounds(r, mesh_id: str) -> tuple[float, float, float, float]:
-    """Query exact [left, top, right, bottom] bounds of an imported ArtMesh in canvas pixels."""
+    """Read [left, top, right, bottom] in mesh rest space, relative to its current parent."""
     topo = tool(r, "mesh_get_topology", target=f"mesh:{mesh_id}", limit=64)["data"]
     l, t, rr, b = topo["bounds"]
     return float(l), float(t), float(rr), float(b)
@@ -1378,7 +1378,8 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
             ):
                 pid_tail = f"{pid}Tail"
                 ensure_param(pid_tail, -1.0, 1.0, 0.0)
-                bl, bt, br, bb = qa_bboxes[mnames[0]]
+                # The new rotation parent has its own origin. Fit the child warp in that frame.
+                bl, bt, br, bb = get_mesh_bounds(r, mids[0])
                 pad = 18.0
                 wid = f"WarpTail_{safe_k}"
                 hd_tail = bool(overrides.get("high_density_mesh", False))

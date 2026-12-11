@@ -21,6 +21,7 @@ from unittest.mock import patch
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 
 def fixture(folder, detailed):
@@ -166,6 +167,20 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def verify_tail_fit(project, layer_name):
+    """A tail warp must contain its mesh after reparenting and saving."""
+    from editor import inspect_all, isolated_editor, perform, tool
+
+    with isolated_editor() as rpc:
+        perform(rpc, "project_open", path=str(project.resolve()))
+        objects = inspect_all(rpc, "objects")
+        mesh = next(o for o in objects if o["name"] == layer_name and o["target"].startswith("mesh:"))
+        parent = "warp:" + (mesh.get("parentId") or "")
+        box = tool(rpc, "mesh_get_topology", target=mesh["target"], limit=1)["data"]["bounds"]
+        if not any(o["target"] == parent for o in objects) or not all(0 <= x <= 1 for x in box):
+            raise ValueError(f"{layer_name} is outside its tail warp after binding: {box}")
+
+
 def verify(folder, parts, detailed):
     export = folder / "export"
     qa = read(export / "qa_gate/QA_gate_report.json")
@@ -200,6 +215,7 @@ def verify(folder, parts, detailed):
         braid = diag["planned_physics"]["braid_left"]["parameter"]
         if not {scarf, braid, braid + "Tail"} <= outputs or scarf + "Tail" in outputs:
             raise ValueError("Exported physics does not match the swing and strand decisions")
+        verify_tail_fit(export / "portrait.psd2live", "braid_left")
     for name, item in checks.items():
         data = (runtime / name).read_bytes()
         if len(data) != item["bytes"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
