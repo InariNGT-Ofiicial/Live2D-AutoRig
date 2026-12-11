@@ -2,7 +2,7 @@
 
 给出定妆图和希望角色完成的动作，多模态 LLM 会看图规划拆层、挂接、网格与摆动。`autorig.py` 按方案调用 Nano Banana 3 分件，组装 PSD，再用 PSD2Live 绑定并导出运行包。**每个角色单独规划，图层数量由画面和动作需求决定。** 已有方案、部件或分层 PSD 时可以从对应步骤继续。
 
-[建模过程图解](docs/walkthrough.md) · [定妆图拆层](#从定妆图开始) · [准备环境](#准备环境) · [选择输入](#选择输入) · [演示角色](#演示角色的自动建模过程) · [转头与发梢回摆](#转头与发梢回摆) · [复现测试](#验证)
+[建模过程图解](docs/walkthrough.md) · [随仓 Skill](#使用随仓-skill) · [定妆图拆层](#从定妆图开始) · [准备环境](#准备环境) · [选择输入](#选择输入) · [演示角色](#演示角色的自动建模过程) · [转头与发梢回摆](#转头与发梢回摆) · [复现测试](#验证)
 
 ![演示角色从关节定位到表情驱动。左图标出耳根、流苏和颈部的旋转中心，中图将三角网格与贴图对齐，右图展示歪头笑眼。](docs/demo-rig.png)
 
@@ -55,6 +55,14 @@
 ![加入重力补偿后，同样五组倾斜参数下的发尾与流苏更接近竖直。](docs/process/tilt-after.jpg)
 
 仓库仅提供演示角色的静态教学图，未附原画、分层 PSD、模型工程或运行包。
+
+## 使用随仓 Skill
+
+仓库自带 [`nb3-cubism-pipeline`](.agents/skills/nb3-cubism-pipeline/SKILL.md)，包含 [NB3 透明拆层与坐标规范](.agents/skills/nb3-cubism-pipeline/references/nb3-native-rgba-protocol.md)和[绑定、物理与验收要点](.agents/skills/nb3-cubism-pipeline/references/cubism-rig-laws.md)。保留整个项目目录，按[准备环境](#准备环境)安装依赖后，在仓库根目录让支持 Skill 的助手执行以下示例任务。
+
+> 用 $nb3-cubism-pipeline 查看 inputs/neutral.png，按眨眼、说话和转头的需求规划拆层。先给出每层的拆分理由、遮挡补画和运动方式，生成本地方案与裁切预览，先不调用在线服务。
+
+如果助手没有自动识别技能，直接让它读取 `.agents/skills/nb3-cubism-pipeline/SKILL.md`。已有 PSD 和同名 `.psd.json` 时，可以从质检与绑定开始。
 
 ## 选择输入
 

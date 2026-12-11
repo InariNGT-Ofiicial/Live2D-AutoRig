@@ -1,0 +1,77 @@
+---
+name: nb3-cubism-pipeline
+description: >-
+  Use Live2D AutoRig to plan character-specific layers from a portrait and motion brief,
+  prepare Nano Banana 3 transparent parts, validate a layered PSD, fit optional nine-pose
+  head motion, or rig and inspect a PSD2Live Cubism runtime package. 适用于定妆图拆层、
+  分层 PSD 建模、网格与物理绑定、口型和转头验收。
+---
+
+# NB3 → PSD2Live → Cubism
+
+Run commands from the repository root containing `autorig.py`, `planner.py` and `rig.json`. Follow the [environment setup](../../../README.md#准备环境) for Python 3.12 and Windows x64. Set `$py = ".\.venv\Scripts\python.exe"` in PowerShell. Export requires PSD2Live, set `PSD2LIVE_EXE` to its executable. Planning and PSD assembly can run without the editor.
+
+Start from the most complete input available. For an existing PSD with its matching `.psd.json` sidecar, begin at the PSD check in stage 2. For an existing runtime, go to stage 5. Use fresh build directories for revisions and keep original parts intact.
+
+## 1. Plan the portrait and separate the layers
+
+Use a neutral front view as the common reference. This project uses ImageGen 2.6 for the portrait and Nano Banana 3 (NB3) to isolate parts and paint hidden continuations. A video reference can inform timing. Portrait and video generation are outside these commands.
+
+Inspect the image and the requested motions. Decide which parts must move independently, what they uncover and which painted details can stay together. Preserve asymmetry. Derive the number, bounding boxes and order of layers from this character. The [demo](../../../docs/walkthrough.md) is one example.
+
+```powershell
+$goal = "Blink, speak and turn the head. Keep rigid ornaments attached."
+& $py -X utf8 autorig.py --image inputs/neutral.png --intent $goal --stop-after plan --out build/parts
+```
+
+Replace the example goal with the user's brief. This offline command writes `build/parts/nb3/portrait.png` and `instructions.txt`. Inspect both, follow the generated JSON contract, and save the full plan as `inputs/plan.json`. Use the [NB3 protocol](references/nb3-native-rgba-protocol.md) for prompts, crop alignment, visibility, mesh and physics decisions.
+
+```powershell
+& $py -X utf8 autorig.py --image inputs/neutral.png --intent $goal --plan inputs/plan.json --stop-after plan --out build/parts
+```
+
+Review `nb3/plan.json`, `crops/` and `requests.json` under this build. Check overlap margins, independent left/right motion and the number of missing parts. If using an authorized external vision planner instead, add `--llm` to the first command and skip the manual JSON step. See [service configuration](../../../README.md#连接模型). The planner receives the full image and brief. NB3 receives the individual crops and prompts. Use network options only within the user's authorized services and budget.
+
+## 2. Assemble and check the PSD
+
+Put matching transparent PNGs in `build/parts/nb3/parts/` using the output names in `requests.json`. For authorized online generation, add `--nb3` to the following command and set `--max-requests` to the agreed request budget. The budget limits calls, not the plan. Keep the portrait, goal and directory consistent when resuming.
+
+```powershell
+& $py -X utf8 autorig.py --image inputs/neutral.png --intent $goal --ref inputs/neutral.png --stop-after psd --out build/parts
+```
+
+Inspect `layers/rest.png`, `layers/layer_fit.json`, `qa_gate/QA_gate_report.json` and the 5× difference heatmap. For an existing PSD, use its path in place of the example below. Supply `--ref` only for a matching neutral image. Without it the check is structural.
+
+```powershell
+& $py -X utf8 qa.py --psd build/parts/layers/portrait.psd --ref inputs/neutral.png --out build/check
+```
+
+Resolve failed checks before export. For a revised plan in a fresh output directory, pass `--plan inputs/revised.json --reuse-parts build/parts/nb3` with the same image to reuse matching generation requests.
+
+## 3. Fit optional 3×3 head motion
+
+Use a square grid with the neutral view in the middle, X from −30 to +30 across columns, Y from +30 to −30 down rows. Lock the shoulders, framing and scale. Use a clean white background without labels or borders. Set `--size` to the actual square PSD side in pixels. Skip this stage and omit `--flow` for rectangular PSDs or when no matching grid is available.
+
+```powershell
+& $py -X utf8 fit_grid.py --grid inputs/poses.png --size 1280 --out build/flow
+```
+
+Inspect `aligned_cells/`, registration shifts and the nine lattice checks in `build/flow/flow.json`. Follow the [rigging notes](references/cubism-rig-laws.md) for folding, gravity compensation and motion limits.
+
+## 4. Rig and export
+
+```powershell
+& $py -X utf8 autorig.py --psd build/parts/layers/portrait.psd --ref inputs/neutral.png --flow build/flow/flow.json --overrides rig.json --out build/rig
+```
+
+Check `summary.json` for applied mesh, parent, physics and flow decisions, warnings and actual texture sizes. Verify `SHA256SUMS.json` against `runtime_4k/`. Deliver the editable `.psd2live` project and the entire runtime directory when requested. The directory name alone does not guarantee a single 4096×4096 atlas. This command does not export `.cmo3`.
+
+## 5. Verify the rendered motion
+
+With the [preview dependencies](../../../README.md#验证) available, run the following command and inspect the generated plates in `build/rig/preview/`.
+
+```powershell
+& $py -X utf8 preview.py --build build/rig --vendor vendor
+```
+
+Check the eyes, speaking mouth, hair roots, jawline, tilted hair and any optional expression or physics plates using the [visual checklist](references/cubism-rig-laws.md#visual-checklist). Distinguish structural checks, rendered poses and host tracking in the report. If a 30 fps performance reference is available, compare blinks, mouth timing and recovery in the intended host. State which checks actually ran.
