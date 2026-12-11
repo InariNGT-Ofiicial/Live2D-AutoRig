@@ -274,7 +274,7 @@ Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 & $py -X utf8 autorig.py --psd inputs/avatar.psd --head-mode parallax --out build/parallax
 ```
 
-在 `summary.json` 查看 `diagnostics.head_mode` 和实际生成的模块。[查看演示角色的三组实测图](docs/walkthrough.md#同一份-psd-的三种检查)。圆柱模式的 X 输入为 ±30 时，默认投影角为 ±14°。视差模式的扩展侧转用 `ParamAngleX2` 继续平移，图上的 ±60 表示两段控制量之和。
+在 `summary.json` 查看 `diagnostics.head_mode` 和实际生成的模块。[查看演示角色的三组实测图](docs/walkthrough.md#同一份-psd-的三种检查)。圆柱模式的 X 输入为 ±30 时，默认投影角为 ±13.8°，近侧的横向放大系数为 1.022，颈部最多跟随旋转 0.65°。视差模式的扩展侧转用 `ParamAngleX2` 继续平移，图上的 ±60 表示两段控制量之和。
 
 [rig.json](rig.json) 默认把眉毛绘制到刘海前方，不透明度为 0.72。想保留导入时的不透明度，可将 `translucent_brows_over_bangs` 设为 `false`。笑眼月牙、鼓腮生气、委屈低眉三个附加表情按可用参数写入 `Add` 增量。宿主里的表情切换和面捕叠加需要单独试用。
 
@@ -297,7 +297,7 @@ Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 
 [光流拟合](fit_grid.py#L120)先对齐躯干，再估计每个姿态相对正面的位移。脚本将位移采样到 9 × 9 个控制点上，组成 8 × 8 个格子。[写入关键形](autorig.py#L147)时，脚本把位移乘以[默认倍率 0.92](rig.json#L19)。演示角色的九个姿态都通过了[网格翻折检查](fit_grid.py#L32)。
 
-**为什么发梢还在摆动？** [两段式物理绑定](autorig.py#L1368)用第一段控制发根旋转，第二段控制发梢弯曲，两者可以在不同时间回正。
+**为什么发梢还在摆动？** [两段式物理绑定](autorig.py#L1371)用第一段控制发根旋转，第二段控制发梢弯曲，两者可以在不同时间回正。
 
 下方曲线来自同一束头发的两个物理参数。测试时先将 `ParamAngleX` 保持在 −30，稳定后瞬间切到 +30，再以每秒 60 步计算 1.5 秒。发梢参数在第 18 步（约 0.30 秒）穿过零点，此时发根参数仍为 −0.106。
 

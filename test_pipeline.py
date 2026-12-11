@@ -37,7 +37,7 @@ class HeadMotionTests(unittest.TestCase):
         np.testing.assert_allclose(rest, points, atol=1e-8)
         np.testing.assert_allclose(left, -right[::-1], atol=1e-8)
         self.assertTrue((np.diff(right) > 0).all())
-        self.assertGreater(right[160] - right[110], 50)
+        self.assertAlmostEqual(right[160] - right[110], 50 * 1.022)
         self.assertLess(right[330] - right[280], 50)
 
     def test_neutralizing_turn_leaves_gaze_and_blink_independent(self):

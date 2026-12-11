@@ -808,8 +808,11 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
 
         # 2f. Unified Kinematic Spine + Shoulders + Neck using Auto-Solved Pivots & Replayable Overrides
         sp_cfg = overrides["spine"]
-        if planar or cylindrical:
+        if planar:
             sp_cfg = dict(sp_cfg, head_x_deg=0, neck_head_x_deg=0)
+        elif cylindrical:
+            neck = overrides.get("cylindrical_x", {}).get("neck_head_x_deg", sp_cfg.get("neck_head_x_deg", 0.65))
+            sp_cfg = dict(sp_cfg, head_x_deg=0, neck_head_x_deg=neck)
         spine_ok = []
         if "warp:DeformBodyZBreath" in obj_targets and "JointSpine" in pivots:
             perform(

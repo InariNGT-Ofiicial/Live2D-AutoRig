@@ -5,7 +5,13 @@ import math
 from editor import perform
 
 
-def cyl_proj_dx(x, cx, radius, theta, offset):
+def cyl_proj_dx(x, cx, radius, theta, offset, near_expand_k=0.022):
+    if theta == 0:
+        return 0.0
+    # Match the projected center on both sides. Only the receding half needs
+    # full perspective compression. Keep the near iris close to its rest width.
+    if (x - cx) * theta < 0:
+        return radius * math.sin(theta) - offset + near_expand_k * (x - cx)
     # Extend the boundary displacement over padding. Clamping the final position
     # instead would collapse adjacent columns outside the visible cylinder.
     u = max(-0.96, min(0.96, (x - cx) / radius))
@@ -49,27 +55,30 @@ def apply_cylindrical_x_rig(r, union_bbox, meshes, targets, boxes, cfg, skip):
         raise ValueError("Cylindrical turns require a face layer and its contour deformer")
     l, t, right, bottom = boxes["face"]
     width, cx = right - l, (l + right) / 2
-    radius = width * cfg.get("cylinder_radius_ratio", 0.471)
-    theta = math.radians(cfg.get("dtheta_deg", 14))
+    radius = width * cfg.get("cylinder_radius_ratio", 0.485)
+    theta = math.radians(cfg.get("dtheta_deg", 13.8))
     if radius <= 0 or not 0 < theta < math.pi / 2:
         raise ValueError("Use a positive cylinder radius and a turn between 0 and 90 degrees")
     offset = radius * math.sin(theta) * cfg.get("center_offset_ratio", 0.34)
     applied = []
 
     def front(x, u, v, sign):
-        return cyl_proj_dx(x, cx, radius, sign * theta, sign * offset)
+        return cyl_proj_dx(x, cx, radius, sign * theta, sign * offset, cfg.get("near_expand_k", 0.022))
 
     def contour(x, u, v, sign):
         side = max(-1, min(1, 2 * (x - cx) * sign / width))
-        chin = cfg.get("face_chin_shift_ratio", 0.048)
-        center = chin * (0.45 + 0.55 * v)
-        cheek = cfg.get("face_far_cheek_ratio", 0.014)
+        chin = cfg.get("face_chin_shift_ratio", 0.053)
+        center = chin * (0.48 + 0.52 * v)
+        cheek = cfg.get("face_far_cheek_ratio", 0.019)
+        temple = cfg.get("face_far_temple_tuck", -0.016)
         if side < 0:
-            edge = cfg.get("face_near_shift_ratio", 0.018) * (0.55 + 0.45 * v)
-        elif v <= 0.55:
-            edge = cfg.get("face_far_temple_tuck", -0.010) * (1 - v / 0.55) + cheek * v / 0.55
+            edge = cfg.get("face_near_shift_ratio", 0.028) * (0.45 + 0.55 * v)
+        elif v <= 0.45:
+            edge = temple * (1 - 0.35 * v / 0.45)
+        elif v <= 0.72:
+            edge = temple * 0.65 + (cheek - temple * 0.65) * (v - 0.45) / 0.27
         else:
-            edge = cheek + (chin * 0.72 - cheek) * (v - 0.55) / 0.45
+            edge = cheek + (chin * 0.78 - cheek) * (v - 0.72) / 0.28
         return sign * width * (center + abs(side) * (edge - center))
 
     def add(name, layers, cols, rows, fn, pad, deformer=None):
@@ -112,9 +121,8 @@ def apply_cylindrical_x_rig(r, union_bbox, meshes, targets, boxes, cfg, skip):
             if kind == "side_hair":
                 outer = 1 - u if left else u
                 if near:
-                    boundary = cx + (-1 if left else 1) * width * 0.43
-                    return front(boundary, u, v, sign) * (1 + 0.30 * outer) * (1 - 0.15 * v)
-                return sign * width * (0.010 - 0.032 * outer)
+                    return sign * width * (0.048 + (0.031 - 0.048) * 0.75 * v)
+                return sign * width * (0.011 - 0.033 * outer)
             if kind in ("bow", "ribbon"):
                 scale = width * 0.015 if near else -span * 0.18
                 return sign * width * (0.052 if near else -0.028) + (u - 0.5) * scale
