@@ -13,6 +13,7 @@ from PIL import Image
 from editor import editor_path, inspect_all, isolated_editor, perform, tool
 from head_motion import Parallax, neutral_keys, select_mode
 from cylindrical_x_rig import apply_cylindrical_x_rig
+from strand_rig import infer_tip, tail_operations, vertical_tail_operations
 import rig_plan
 from qa import run_qa_gate
 
@@ -916,7 +917,6 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
         diagnostics["kinematic_spine"] = spine_ok
 
         # 2g. Auto-Adaptive Physics3 Pendulum Chains (driven strictly by rig.json + Auto-Pivots)
-        p_cfg = overrides["physics"]
         phys_candidates = [
             (
                 ["ahoge"],
@@ -1082,9 +1082,25 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 )
             )
 
+        profiles = rig_plan.physics_profiles(overrides)
+        p_cfg = rig_plan.semantic_physics(overrides, phys_candidates, profiles)
         diagnostics["planned_physics"] = rig_plan.apply_physics(
-            planned, qa_bboxes, pivots, phys_candidates, p_cfg
+            planned, qa_bboxes, pivots, phys_candidates, p_cfg, profiles, overrides.get("planned_parameter_ids", "name")
         )
+        if cylindrical:
+            skip = {n for n, s in planned.items() if s["parent"] == "body"}
+            if front_parent == "DeformHairFrontPhysics" and "front hair" in by_name:
+                skip.update(n for n in front_strand_names if planned.get(n, {}).get("parent", "auto") == "auto")
+            # Wrap independent physics meshes in portrait space. Grouped joints still
+            # need their children to share a parent when the editor creates the joint.
+            active = [[n for n in names if n in by_name] for names, joint, _, key, _ in phys_candidates
+                      if joint in pivots and key in p_cfg]
+            grouped = {n for group in active if len(group) > 1 for n in group}
+            early = {group[0] for group in active if len(group) == 1} - grouped
+            diagnostics["cylindrical_x_modules"] = apply_cylindrical_x_rig(
+                r, union_bbox, by_name, obj_targets, qa_bboxes, overrides.get("cylindrical_x", {}),
+                skip, planned, only=early)
+            skip = skip | early
         phys_ok = []
         s_curve_ok = []
         grav_ok = []
@@ -1380,10 +1396,19 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 ensure_param(pid_tail, -1.0, 1.0, 0.0)
                 # The new rotation parent has its own origin. Fit the child warp in that frame.
                 bl, bt, br, bb = get_mesh_bounds(r, mids[0])
-                pad = 18.0
+                spec = planned.get(mnames[0], {})
+                oriented = spec.get("physics") == "strand"
+                w, h = br - bl, bb - bt
+                pad = min(w, h) * 0.12 if oriented else 18.0
+                if oriented:
+                    tip = spec.get("tip") or infer_tip(spec["pivot"], w, h)
+                    diagnostics["planned_physics"][mnames[0]].update(tip_uv=tip, pivot_uv=spec["pivot"],
+                        tip_source="plan" if "tip" in spec else "inferred")
                 wid = f"WarpTail_{safe_k}"
                 hd_tail = bool(overrides.get("high_density_mesh", False))
                 t_rows, t_cols = (6, 3) if hd_tail else (4, 2)
+                if oriented and abs((tip[0] - spec["pivot"][0]) * w) > abs((tip[1] - spec["pivot"][1]) * h):
+                    t_rows, t_cols = t_cols, t_rows
                 perform(
                     r,
                     "canvas_warp",
@@ -1402,21 +1427,14 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                     changes=[dict(op="seed", target=wt, key={pid_tail: v}) for v in (-1.0, 0.0, 1.0)],
                 )
                 bend = float(c["tail_bend"])
-                row_weights = (
-                    [0.0, 0.05, 0.18, 0.40, 0.68, 0.88, 1.0] if hd_tail else [0.0, 0.14, 0.42, 0.76, 1.0]
-                )
-                stride = t_cols + 1
                 for sign in (-1.0, 1.0):
-                    ops = []
-                    for rw_idx, rw in enumerate(row_weights):
-                        if rw > 0.0:
-                            idxs = [rw_idx * stride + ci for ci in range(stride)]
-                            ops.append(
-                                dict(
-                                    type="translate", delta=[sign * bend * rw, 0.0], selection={"indices": idxs}
-                                )
-                            )
-                    perform(r, "rig_deform", changes=[dict(target=wt, key={pid_tail: sign}, operations=ops)])
+                    if oriented:
+                        ops = tail_operations((w, h), pad, spec["pivot"], tip, t_rows, t_cols, bend, sign)
+                    else:
+                        ops = vertical_tail_operations(t_rows, t_cols, bend, sign)
+                    for start in range(0, len(ops), 16):
+                        perform(r, "rig_deform", changes=[dict(target=wt, key={pid_tail: sign},
+                                                               operations=ops[start:start + 16])])
                 phys_outputs.append(
                     {"parameter": pid_tail, "vertex": 2, "scale": c["scale"] * 1.35, "weight": 100}
                 )
@@ -1867,12 +1885,8 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                     p9_ok.append("Warp9AxFrontHair")
         diagnostics["parallax_9axis_modules"] = p9_ok
         if cylindrical:
-            skip = {n for n, settings in planned.items() if settings["parent"] == "body"}
-            if front_parent == "DeformHairFrontPhysics" and "front hair" in by_name:
-                skip.update(n for n in front_strand_names if planned.get(n, {}).get("parent", "auto") == "auto")
-            diagnostics["cylindrical_x_modules"] = apply_cylindrical_x_rig(
-                r, union_bbox, by_name, obj_targets, qa_bboxes, overrides.get("cylindrical_x", {}), skip
-            )
+            diagnostics["cylindrical_x_modules"] += apply_cylindrical_x_rig(
+                r, union_bbox, by_name, obj_targets, qa_bboxes, overrides.get("cylindrical_x", {}), skip, planned)
 
         # 2i. Continuous ±60° Extreme Side-Profile Perspective Extension via ParamAngleX2 (Cubism/VTS standard)
         # Keeps ParamAngleX strictly in [-30, +30] so native PSD2Live deformers & clipping masks never break

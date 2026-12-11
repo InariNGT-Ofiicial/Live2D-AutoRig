@@ -31,7 +31,7 @@
 
 [过程图解](docs/walkthrough.md)记录了演示角色从[遮挡补画](docs/walkthrough.md#遮挡补画)、[图层组装](docs/walkthrough.md#图层总览)到[口型与表情](docs/walkthrough.md#口型与表情)的制作过程。新角色会单独规划。
 
-演示角色采用了 Nano Banana 3 拆出的 **11 张透明部件图**，其中 6 张覆盖全画布，另外 5 张保留眼口细节。组装脚本把左右眼、刘海和配饰进一步拆开，得到 **38 层**的 1280 × 1280 PSD。搭配九向参考图和[默认配置](rig.json)导出后，Cubism Web 读取到 **40 个可绘制部件和 53 个参数**。
+演示角色采用了 Nano Banana 3 拆出的 **11 张透明部件图**，其中 6 张覆盖全画布，另外 5 张保留眼口细节。组装脚本把左右眼、刘海和配饰进一步拆开，得到 **38 层**的 1280 × 1280 PSD。搭配九向参考图和[当时的角色配置](examples/demo/rig.json)导出后，Cubism Web 读取到 **40 个可绘制部件和 53 个参数**。
 
 <details>
 <summary>展开查看演示角色的 38 层拆分总览</summary>
@@ -42,7 +42,7 @@
 
 </details>
 
-**为什么要把发夹和流苏拆开？** 转头时，发夹跟着头部走，流苏还要绕悬挂点独立摆动。因此[组装脚本](assemble_rgba.py#L224)把它们分成两层，再分别绑定。
+**为什么要把发夹和流苏拆开？** 转头时，发夹跟着头部走，流苏还要绕悬挂点独立摆动。因此[组装脚本](examples/demo/assemble_rgba.py#L224)把它们分成两层，再分别绑定。
 
 1. **[定位关节](autorig.py#L40)**　脚本从图层边界算出 21 个旋转中心。流苏的旋转中心位于图层横向中点、距顶部 6% 的位置。这样流苏摆动时，上端仍靠近发饰。
 2. **[绑定网格](autorig.py#L487)**　脚本把流苏、发饰和发束绑定到头部，让它们随头转动。中图左半显示实际三角网格，右半显示同一姿态的纹理。导出时嘴部多了上、下唇两条描边，所以可绘制部件比 PSD 图层多两个。
@@ -124,6 +124,7 @@ $goal = "直播半身，眨眼、说话、转头。长辫需要分段回摆，�
   "finish": "align_restore",
   "physics": "strand",
   "pivot": [0.48, 0.05],
+  "tip": [0.43, 0.97],
   "max_deg": 7,
   "reason": "发根随头转，辫梢需要延迟回摆。"
 }
@@ -132,6 +133,8 @@ $goal = "直播半身，眨眼、说话、转头。长辫需要分段回摆，�
 - `box` 是全图千分比坐标，依次为左、上、右、下。`pivot` 是部件实际像素边界内的相对坐标，左上角为零点。
 - `parent` 可选 `head`、`body` 或沿用编辑器语义绑定的 `auto`。`mesh` 可选 `auto` 或局部加密 `dense`。
 - `physics` 可选 `auto`、固定 `fixed`、单段摆动 `swing` 或两段弯曲 `strand`。后两者要提供 `pivot` 和 `max_deg`。眼口等标准部位使用[语义名称](#图层要求)才能启用对应表情逻辑。自定义配饰可独立命名并指定父级。
+- 对 `strand`，规划器可在与 `pivot` 相同的坐标系标出自由端 `tip`。弯曲方向由两点决定。旧计划没有 `tip` 时，沿部件长边选离根部较远的一端。弯曲或分叉的造型应显式标点，必要时拆成多层。可在 `summary.json → diagnostics.planned_physics` 核对实际采用的端点和来源。
+- 明确挂到头部的独立部件可以指定 `cylindrical_turn`。在 `cylindrical-x` 模式中，`project` 让它参与前表面的圆柱投影，`inherit` 仅跟随父级。省略时沿用对应语义部件的默认处理。
 - `finish` 由 LLM 根据每层的可见内容选择，含义见[修正拆层结果](#修正拆层结果)。省略该字段的旧方案保持原样。
 
 确认后沿用同一目录执行。也可以在新目录的这条命令中加上 `--llm`，一次完成规划、拆层、组装和导出。
@@ -237,21 +240,21 @@ Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 
 以下两套独立预设用于复现早期演示，不参与 LLM 规划。新角色请先看[从定妆图开始](#从定妆图开始)。两套脚本都从已有部件图生成 `portrait.psd` 和 `portrait.psd.json`。它们使用固定的 1280×1280 半身构图，换角色时先校正眼口区域、刘海分区和服饰位置。单独运行组装脚本无需密钥。
 
-- [透明部件预设](assemble_rgba.py) 读取 11 张 RGBA 图。全画布文件为 `nb3_01_back_hair.png`、`nb3_02_topwear_body.png`、`nb3_03_neck_shoulders.png`、`nb3_05_face_clean.png`、`nb3_06_front_hair.png`、`nb3_07_ears_pins_tie.png`。五张局部图为 `nb3_08_eyewhite_v2.png`、`nb3_09_irides.png`、`nb3_10_eyelashes.png`、`nb3_11_eyebrows.png`、`nb3_12_mouth_open.png`。裁切区见 `EYE_RECT` 和 `MOUTH_RECT`。
-- [底色部件预设](assemble_keyed.py) 用已有模板 PSD 保留服饰、配饰和部分五官。绿底图为 `front_hair.jpg`、`back_hair.jpg` 和 `eyewhite.jpg`。白底图为 `face.jpg`、`neck.jpg`、`irides.jpg`、`eyelashes.jpg`、`eyebrows.jpg` 和 `mouth_open.jpg`。底模所需图层见脚本中的 `required`。
+- [透明部件预设](examples/demo/assemble_rgba.py) 读取 11 张 RGBA 图。全画布文件为 `nb3_01_back_hair.png`、`nb3_02_topwear_body.png`、`nb3_03_neck_shoulders.png`、`nb3_05_face_clean.png`、`nb3_06_front_hair.png`、`nb3_07_ears_pins_tie.png`。五张局部图为 `nb3_08_eyewhite_v2.png`、`nb3_09_irides.png`、`nb3_10_eyelashes.png`、`nb3_11_eyebrows.png`、`nb3_12_mouth_open.png`。裁切区见 `EYE_RECT` 和 `MOUTH_RECT`。
+- [底色部件预设](examples/demo/assemble_keyed.py) 用已有模板 PSD 保留服饰、配饰和部分五官。绿底图为 `front_hair.jpg`、`back_hair.jpg` 和 `eyewhite.jpg`。白底图为 `face.jpg`、`neck.jpg`、`irides.jpg`、`eyelashes.jpg`、`eyebrows.jpg` 和 `mouth_open.jpg`。底模所需图层见脚本中的 `required`。
 
 [准备环境](#准备环境)后，按素材选择一组命令。
 
 ```powershell
 # 透明 PNG（演示角色使用这条路径）
-& $py -X utf8 assemble_rgba.py --ref inputs/neutral.png --layers inputs/rgba --out build/rgba
-& $py -X utf8 autorig.py --psd build/rgba/portrait.psd --out build/rig-rgba
+& $py -X utf8 examples/demo/assemble_rgba.py --ref inputs/neutral.png --layers inputs/rgba --out build/rgba
+& $py -X utf8 autorig.py --psd build/rgba/portrait.psd --overrides examples/demo/rig.json --out build/rig-rgba
 ```
 
 ```powershell
 # 带底色的 JPG 和模板 PSD
-& $py -X utf8 assemble_keyed.py --base inputs/template.psd --ref inputs/neutral.png --layers inputs/keyed --out build/keyed
-& $py -X utf8 autorig.py --psd build/keyed/portrait.psd --out build/rig-keyed
+& $py -X utf8 examples/demo/assemble_keyed.py --base inputs/template.psd --ref inputs/neutral.png --layers inputs/keyed --out build/keyed
+& $py -X utf8 autorig.py --psd build/keyed/portrait.psd --overrides examples/demo/rig.json --out build/rig-keyed
 ```
 
 ## 选择头部动作
@@ -287,7 +290,9 @@ Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 & $py -X utf8 autorig.py --psd inputs/avatar.psd --flow build/flow/flow.json --out build/turn
 ```
 
-复制 [rig.json](rig.json) 并用 `--overrides` 传入修改版，可以调整头转幅度、肩颈联动、各发束摆动和附加表情。对称拟合会削弱不对称发型的差异，需查看极位和回正效果。
+复制 [rig.json](rig.json) 并用 `--overrides` 传入修改版，可以调整头转幅度、肩颈联动、各发束摆动和附加表情。`physics_profiles.swing` 和 `physics_profiles.strand` 分别设置单段和双段摆动。明确指定的自定义部件按运动类型取值，使用计划中的支点和角度。没有计划或使用 `auto` 时，标准部件保留语义回退。旧的逐部件 `physics` 配置仍可用于这些回退；[演示目录](examples/demo/)保留了原配置和两套固定裁切脚本。对称拟合会削弱不对称发型的差异，需查看极位和回正效果。
+
+显式规划的物理参数 ID 默认取决于图层名，新增图层或重排不会改变已有 ID。更名后请核对宿主映射。若已有宿主绑定依赖旧的 `ParamPlannedN`，在覆盖配置加入 `"planned_parameter_ids": "legacy-order"` 并维持原计划顺序。
 
 ## 转头与发梢回摆
 
@@ -315,7 +320,12 @@ Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 & $py -X utf8 tools/reproduce.py
 ```
 
-测试用合成图和本机模拟接口分别返回 8 层竖图方案与 45 层方图方案。方图故意把辫子向右移动 3 像素、向上移动 2 像素，并给围巾上的 117 个像素加上色差。测试要求修正后的静止图与原图 RGBA 逐像素一致，再用真实 PSD2Live 检查工程、MOC3、九向拟合、局部网格、物理输出和运行包校验值。复用导出的 PSD 继续检查平面、视差和圆柱模式，覆盖不同父级的发夹与流苏、附加表情和 VTube Studio 参数映射。测试不调用收费模型，不使用演示角色原画。真实 LLM 的拆分判断和 NB3 的补画质量需要用目标角色另行验收。临时素材和输出会在测试结束后清理。
+测试用合成图和本机模拟接口分别返回 6 层横图机械角色、8 层竖图以及 45 层方图。机械角色没有发束和丝带图层，并显式清空旧版逐部件配置。测试重开保存的工程，检查横向翼片的圆柱转头位于摆动关节之上、发梢贴合网格，并检查向上冠饰与躯干吊坠的物理输出。方图故意把辫子向右移动 3 像素、向上移动 2 像素，并给围巾上的 117 个像素加上色差。测试要求修正后的静止图与原图 RGBA 逐像素一致，再用真实 PSD2Live 检查工程、MOC3、九向拟合、局部网格、物理输出和运行包校验值。复用导出的 PSD 继续检查平面、视差和圆柱模式，覆盖不同父级的发夹与流苏、附加表情和 VTube Studio 参数映射。测试不调用收费模型，不使用演示角色原画。真实 LLM 的拆分判断和 NB3 的补画质量需要用目标角色另行验收。默认会清理临时产物。要保留机械角色并测量导出后的真实顶点，可在新目录运行以下命令。第二条沿用预览所需的 Playwright、Chromium 和本地 Cubism Web 库，`--vendor` 指向三个 JS 文件所在目录。脚本分别在头转 −30、0、+30 时将关节或末端扫到两个极值，记录离标注根部和末端最近的各 10% 顶点的位移中位数、翻面和回中误差。`0.35` 是这个合成样例的根部／末端位移比上限，可省略或按其他角色调整。
+
+```powershell
+& $py -X utf8 tools/reproduce.py --mascot-out build/mechanical
+& $py -X utf8 tools/measure_strands.py --export build/mechanical/export --vendor vendor --output build/mechanical/motion.json --max-root-ratio 0.35
+```
 
 实现参考了 [NanoLive2D Studio 的图层后处理](https://github.com/Return7-T/nano-live2d-studio/blob/main/src/engine/partPostProcessor.ts)、[NB3 Playground 的原图色彩回填经验](https://github.com/VITASID57/nanobanana3-live2d-playground) 和 [Live2D Forge 的缺陷注入测试](https://github.com/pengx17/live2d-forge)。这里用 Python 独立实现，沿用现有依赖。
 

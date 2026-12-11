@@ -29,6 +29,8 @@ For [depth-based parallax](../../../../head_motion.py), measure the face before 
 
 Use [rig_plan.py](../../../../rig_plan.py) to interpret per-layer choices. A pivot `[u, v]` is relative to the visible part's bounding box, with the top left at `[0, 0]`. Find the actual attachment point in the art. Set `head` for headwear and `body` for clothing that follows the torso. Leave standard facial features on `auto` when their native deformer should handle the motion.
 
+For a planned strand, mark its free end with `tip` in the same bounding box. Check the saved mesh inside its tail warp and compare root and tip displacement at the two parameter extremes. Without a marked tip the fitter selects the farther end along the mesh's long dimension. Include sideways and upward parts in testing. An independently head-parented detail can request `cylindrical_turn: project` or inherit its parent's turn. Use the generic swing/strand profiles for a new model. The [demo configuration](../../../../examples/demo/rig.json) retains the original per-part tuning.
+
 The counter-rotation for head-attached strands uses the following angle. Body-only gravity drops the head term.
 
 ```text

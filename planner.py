@@ -43,6 +43,11 @@ independently generated transparent image and ONE PSD layer. Required fields:
   or strand (two segments with tip bending). Use the last two for free-moving
   details only. Give each swing or strand a pivot [u,v] in its visible bounding
   box (0..1, top-left origin), and max_deg in (0,45] for its rotation range.
+  For a strand, mark its free end as tip [u,v] in the same box. Inspect its
+  direction: upward plumes and sideways streamers bend away from their roots too.
+- For an independently head-parented detail, optional cylindrical_turn can be
+  project (place it on the front cylinder) or inherit (only follow its parent).
+  Omit it for semantic defaults. This option applies only in cylindrical-x mode.
 - reason: why this part needs this separation and motion behavior.
 Also choose finish per layer after inspecting the artwork. Use keep for
 alternate poses, intentional redraws, translucent effects or uncertain parts.
@@ -69,6 +74,14 @@ def validate_rig(item):
             raise ValueError(f"{item.get('name')}: pivot must be two fractions in [0,1]")
         if not number(item.get("max_deg"), 0, 45) or item["max_deg"] == 0:
             raise ValueError(f"{item.get('name')}: max_deg must be in (0,45]")
+    if "cylindrical_turn" in item and (item["parent"] != "head" or
+            item["cylindrical_turn"] not in ("project", "inherit")):
+        raise ValueError(f"{item.get('name')}: cylindrical_turn needs parent=head and project or inherit")
+    if "tip" in item:
+        tip = item["tip"]
+        if (item["physics"] != "strand" or not isinstance(tip, list) or len(tip) != 2
+                or not all(number(v, 0, 1) for v in tip) or tip == item["pivot"]):
+            raise ValueError(f"{item.get('name')}: only a strand may set tip; use two fractions distinct from pivot")
 
 
 def number(value, lower, upper):

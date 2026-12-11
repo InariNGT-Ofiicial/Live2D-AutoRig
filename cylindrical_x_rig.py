@@ -1,6 +1,7 @@
 """Horizontal turn over the planar baseline. All distances use the measured face width."""
 
 import math
+from hashlib import sha256
 
 from editor import perform
 
@@ -50,7 +51,7 @@ def apply_x_warp(r, name, box, cols, rows, displacement, *, deformer=None, mesh=
                 raise ValueError(f"Unsafe cylindrical geometry in {name}")
 
 
-def apply_cylindrical_x_rig(r, union_bbox, meshes, targets, boxes, cfg, skip):
+def apply_cylindrical_x_rig(r, union_bbox, meshes, targets, boxes, cfg, skip, planned, *, only=None):
     if "face" not in boxes or "warp:DeformFaceContour" not in targets:
         raise ValueError("Cylindrical turns require a face layer and its contour deformer")
     l, t, right, bottom = boxes["face"]
@@ -81,7 +82,12 @@ def apply_cylindrical_x_rig(r, union_bbox, meshes, targets, boxes, cfg, skip):
             edge = cheek + (chin * 0.78 - cheek) * (v - 0.72) / 0.28
         return sign * width * (center + abs(side) * (edge - center))
 
-    def add(name, layers, cols, rows, fn, pad, deformer=None):
+    def add(name, layers, cols, rows, fn, pad, deformer=None, *, explicit=False):
+        layer = layers[0]
+        if only is not None and (deformer or layer not in only):
+            return
+        if not deformer and not explicit and "cylindrical_turn" in planned.get(layer, {}):
+            return
         box = union_bbox(boxes, layers, pad=pad)
         if not box or (deformer and f"warp:{deformer}" not in targets):
             return
@@ -103,8 +109,12 @@ def apply_cylindrical_x_rig(r, union_bbox, meshes, targets, boxes, cfg, skip):
     for layer in ("bang_l", "bang_c", "bang_r"):
         add("WarpX_" + layer, [layer], 4, 2, front, 18)
 
-    # Mesh targets now sit inside their own joints. Never select ornaments with
-    # different parents together, even when they share the same projection.
+    for layer, spec in planned.items():
+        if spec.get("cylindrical_turn") == "project":
+            token = sha256(layer.encode("utf-8")).hexdigest()[:16]
+            add("WarpXPlanned_" + token, [layer], 4, 2, front, 18, explicit=True)
+
+    # Each independently bound mesh gets its own projection.
     for layer, (x0, y0, x1, y1) in boxes.items():
         kind = layer.removesuffix("_l").removesuffix("_r")
         left = (x0 + x1) / 2 < cx

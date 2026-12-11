@@ -1,10 +1,11 @@
 """Run with Python 3.12 and PSD2LIVE_EXE. Both network services are local test doubles.
 
-Generate two distinct layouts from geometry. The mocks test the integration
+Generate three distinct layouts from geometry. The mocks test the integration
 contract, not the judgment of a real vision model or the quality of generated art.
 """
 
 import base64
+import argparse
 from contextlib import contextmanager
 import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -167,7 +168,7 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def verify_tail_fit(project, layer_name):
+def verify_tail_fit(project, layer_name, ancestors=()):
     """A tail warp must contain its mesh after reparenting and saving."""
     from editor import inspect_all, isolated_editor, perform, tool
 
@@ -177,8 +178,77 @@ def verify_tail_fit(project, layer_name):
         mesh = next(o for o in objects if o["name"] == layer_name and o["target"].startswith("mesh:"))
         parent = "warp:" + (mesh.get("parentId") or "")
         box = tool(rpc, "mesh_get_topology", target=mesh["target"], limit=1)["data"]["bounds"]
-        if not any(o["target"] == parent for o in objects) or not all(0 <= x <= 1 for x in box):
+        if (not parent.startswith("warp:WarpTail_") or not any(o["target"] == parent for o in objects)
+                or not (0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1)):
             raise ValueError(f"{layer_name} is outside its tail warp after binding: {box}")
+        by_id = {o["target"].split(":", 1)[1]: o for o in objects if ":" in o["target"]}
+        chain = []
+        node = mesh
+        while node.get("parentId") and node["parentId"] not in chain:
+            chain.append(node["parentId"])
+            node = by_id.get(chain[-1], {})
+        for prefix in ancestors:
+            if not any(n.startswith(prefix) for n in chain):
+                raise ValueError(f"{layer_name} missing {prefix} in {chain}")
+            chain = chain[next(i for i,n in enumerate(chain) if n.startswith(prefix)) + 1:]
+
+
+def directional_fixture(folder):
+    """A wide mechanical mascot, with no standard hair, ribbon, eyes or mouth layers."""
+    size = (768, 512)
+    avatar = Image.new("RGBA", size)
+    parts, layers = {}, []
+    for name, box, color, spec in [
+        ("topwear", [320, 630, 680, 960], "#476278", dict(parent="body", physics="fixed")),
+        ("face", [300, 270, 700, 710], "#a7bfac", dict(parent="auto", physics="fixed")),
+        ("visor", [360, 390, 640, 510], "#283846", dict(parent="head", physics="fixed")),
+        ("signal_vane", [72, 355, 323, 435], "#d5764d", dict(parent="head", physics="strand",
+             pivot=[1, 0.5], tip=[0, 0.5], max_deg=6, cylindrical_turn="project")),
+        ("crest", [530, 55, 610, 300], "#cfa94a", dict(parent="head", physics="strand",
+             pivot=[0.5, 1], max_deg=7, cylindrical_turn="inherit")),
+        ("pendant", [470, 753, 540, 885], "#cb6354", dict(parent="body", physics="swing",
+             pivot=[0.5, 0], max_deg=4)),
+    ]:
+        x, y, r, b = [round(t*s/1000) for t,s in zip(box, size * 2)]
+        layer = Image.new("RGBA", size)
+        ImageDraw.Draw(layer).rounded_rectangle((x,y,r-1,b-1), radius=8, fill=color)
+        avatar.alpha_composite(layer)
+        parts[name] = layer
+        layers.append(dict(name=name, box=box, mesh="dense" if spec["physics"]=="strand" else "auto",
+                           reason="Mechanical mascot regression.", prompt="Isolate " + name, **spec))
+    avatar.save(folder / "portrait.png")
+    # No legacy per-layer settings are available, even for the head accessories.
+    settings = read(ROOT / "rig.json")
+    settings["physics"] = {}
+    override = folder / "overrides.json"
+    override.write_text(json.dumps(settings), encoding="utf-8")
+    plan = dict(rationale="Bind only the movable parts of this mascot.", layers=layers)
+    with mock_services(avatar, plan, parts):
+        run("autorig.py", "--image", folder / "portrait.png", "--intent", "fixture goal",
+            "--llm", "--nb3", "--ref", folder / "portrait.png", "--head-mode", "cylindrical-x",
+            "--overrides", override, "--out", folder / "export")
+    verify(folder, parts, False)
+    out = folder / "export"
+    report = read(out / "summary.json")
+    diag = report["diagnostics"]
+    assigned = diag["planned_physics"]
+    if (set(assigned) != {"signal_vane", "crest", "pendant"}
+            or assigned["crest"]["tip_uv"] != [0.5,0] or assigned["crest"]["tip_source"] != "inferred"
+            or assigned["signal_vane"]["tip_uv"] != [0,0.5] or assigned["signal_vane"]["tip_source"] != "plan"):
+        raise ValueError("Unexpected per-part decisions")
+    runtime = out / "runtime_4k"
+    refs = read(runtime / report["audit"]["manifest"])["FileReferences"]
+    groups = read(runtime / refs["Physics"])["PhysicsSettings"]
+    ids = {o["Destination"]["Id"] for g in groups for o in g["Output"]}
+    for name, item in assigned.items():
+        pid = item["parameter"]
+        if pid not in ids or ((pid + "Tail") in ids) != (item["type"] == "strand"):
+            raise ValueError(f"Wrong physics outputs for {name}")
+    verify_tail_fit(out / "portrait.psd2live", "signal_vane", ("WarpTail_", "JointPlanned_", "WarpXPlanned_"))
+    verify_tail_fit(out / "portrait.psd2live", "crest", ("WarpTail_", "JointPlanned_"))
+    if sum(n.startswith("WarpXPlanned_") for n in diag["cylindrical_x_modules"]) != 1:
+        raise ValueError("Only the vane requested a projected head turn")
+    print("PASS: independent horizontal vane, upward crest and body pendant on a 768 x 512 mascot.")
 
 
 def verify(folder, parts, detailed):
@@ -268,6 +338,15 @@ def verify_head_mode(folder, mode):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mascot-out", type=Path, help="Only build the six-layer fixture and keep it in a fresh directory")
+    options = parser.parse_args()
+    if options.mascot_out:
+        options.mascot_out.mkdir(parents=True, exist_ok=False)
+        directional_fixture(options.mascot_out.resolve())
+        sys.exit(0)
+    with tempfile.TemporaryDirectory(prefix="autorig-mechanical-") as tmp:
+        directional_fixture(Path(tmp))
     for detailed in (False, True):
         with tempfile.TemporaryDirectory(prefix="autorig-check-") as tmp:
             folder = Path(tmp)

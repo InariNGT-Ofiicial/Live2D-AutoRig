@@ -81,7 +81,8 @@ def assemble(spec, work, jobs, folder):
             rest.alpha_composite(tile, (left, top))
         parts[name] = {"tag": name, "xyxy": [left, top, left + tile.width, top + tile.height],
                        "depth_median": round(1 - (idx + 1) / (len(jobs) + 1), 6)}
-        rig[name] = {k: item[k] for k in ("parent", "mesh", "physics", "pivot", "max_deg") if k in item}
+        rig[name] = {k: item[k] for k in ("parent", "mesh", "physics", "pivot", "tip",
+                                         "max_deg", "cylindrical_turn") if k in item}
     folder.mkdir()
     path = folder / "portrait.psd"
     doc.save(path)
