@@ -3,8 +3,8 @@ name: nb3-cubism-pipeline
 description: >-
   Use Live2D AutoRig to plan character-specific layers from a portrait and motion brief,
   prepare Nano Banana 3 transparent parts, validate a layered PSD, choose planar, cylindrical,
-  parallax or grid-based head motion, or inspect a PSD2Live Cubism export. 适用于定妆图拆层、
-  分层 PSD 建模、网格与物理绑定、平面验收、水平转头与九向视差。
+  parallax, spherical XY or grid-based head motion, or inspect a PSD2Live Cubism export. 适用于定妆图拆层、
+  分层 PSD 建模、网格与物理绑定、九向转头、甩发物理、口型和同动作压力测试。
 ---
 
 # NB3 → PSD2Live → Cubism
@@ -50,7 +50,7 @@ Resolve failed checks before export. For a revised plan in a fresh output direct
 
 ## 3. Choose a head motion method
 
-Choose from the requested movements and [available evidence](../../../README.md#选择头部动作). For a front-facing blink, gaze, mouth or tilt check, use `--head-mode planar`. For a horizontal turn with changing eye widths, use `--head-mode cylindrical-x`. For yaw and pitch without a grid, use `--head-mode parallax`. Both turn modes need a named `face` layer. For these three modes skip grid fitting and **replace** the entire `--flow build/flow/flow.json` pair in stage 4 with the chosen option. Omit both options for the default editor rig. Give each comparison its own output directory.
+Choose from the requested movements and [available evidence](../../../README.md#选择头部动作). For a front-facing blink, gaze, mouth or tilt check, use `--head-mode planar`. For a horizontal turn with changing eye widths, use `--head-mode cylindrical-x`. For yaw and pitch without a grid, use `--head-mode parallax`. For a joint yaw/pitch grid with adaptive eyelids and gravity along vertical locks, use `--head-mode spherical-xy`. All three turn modes require a named `face` layer. For these four modes skip grid fitting and **replace** the entire `--flow build/flow/flow.json` pair in stage 4 with the chosen option. Omit both options for the default editor rig. Give each comparison its own output directory.
 
 For a matching square PSD and nine-pose reference, use a square grid with the neutral view in the middle, X from −30 to +30 across columns, Y from +30 to −30 down rows. Lock the shoulders, framing and scale. Use a clean white background without labels or borders. Set `--size` to the actual square PSD side in pixels.
 
@@ -77,3 +77,7 @@ With the [preview dependencies](../../../README.md#验证) available, run the fo
 ```
 
 Check the eyes, speaking mouth, hair roots, jawline, tilted hair and any optional expression or physics plates using the [visual checklist](references/cubism-rig-laws.md#visual-checklist). Distinguish structural checks, rendered poses and host tracking in the report. If a 30 fps performance reference is available, compare blinks, mouth timing and recovery in the intended host. State which checks actually ran.
+
+## 6. Repeat a stress test
+
+Use the [replay and tuning guide](../../../docs/research.md) for the continuous 28-second blink, turn, hair whip and speech test. Run `stress.py` with the model and local Web libraries. Record a baseline before tuning, keep the same audio and seam definitions, and use `compare_stress.py` to locate added or cleared warnings. Review the actual frames around hard stops. Report missing measurements separately from clean ones. Only apply `detail_layers.py` to dedicated, separated overlays and `hair_physics.py` to compatible 60 Hz chains in a dedicated runtime directory. Keep the source project and approved runtime unchanged.

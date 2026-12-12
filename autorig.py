@@ -13,6 +13,8 @@ from PIL import Image
 from editor import editor_path, inspect_all, isolated_editor, perform, tool
 from head_motion import Parallax, neutral_keys, select_mode
 from cylindrical_x_rig import apply_cylindrical_x_rig
+from spherical_xy_rig import apply_spherical_xy_rig, merge_settings
+import hair_gravity
 from strand_rig import infer_tip, tail_operations, vertical_tail_operations
 import rig_plan
 from qa import run_qa_gate
@@ -352,7 +354,12 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
     mode = select_mode(overrides, flow_path, head_mode)
     planar = mode == "planar"
     cylindrical = mode == "cylindrical-x"
-    lock_xy = mode in ("parallax", "planar", "cylindrical-x")
+    spherical = mode == "spherical-xy"
+    if spherical:
+        # Shared XY defaults live separately so older override files remain valid.
+        defaults = json.loads((HERE / "spherical_xy.json").read_text(encoding="utf-8"))
+        overrides = merge_settings(defaults, overrides)
+    lock_xy = mode in ("parallax", "planar", "cylindrical-x", "spherical-xy")
     enable_p9 = mode == "parallax" or (mode == "flow" and overrides.get("enable_9axis_parallax", False))
     side_turn = mode in ("parallax", "flow") and overrides.get("enable_side60", True)
     brow_alpha = float(overrides.get("brow_over_bangs_opacity", 0.72)) if overrides.get(
@@ -367,6 +374,8 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
     canvas_w, canvas_h = qa_report["canvas_size"]
     planned = rig_plan.load_rig_plan(psd_path, qa_report["layers"])
     qa_bboxes = {it["name"]: [float(v) for v in it["bbox"]] for it in qa_report["layers"]}
+    if spherical and "face" not in qa_bboxes:
+        raise ValueError("spherical-xy needs a face layer")
     px = overrides.get("parallax_9axis", {})
     depth = Parallax(qa_bboxes.get("face"), px) if mode == "parallax" else None
     if flow_path is not None:
@@ -485,7 +494,25 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
             )
             else "DeformHeadContainer"
         )
+        crown_cfg = overrides.get("spherical_xy", {}).get("crown", {}) if spherical else {}
         if "warp:DeformHeadContainer" in obj_targets:
+            # The stock pendulum moves the entire cap independently of the split
+            # bangs. Keep the roots on the head and reuse its signal below.
+            for nm in ("front hair", "back hair"):
+                if (
+                    crown_cfg.get("root_lock")
+                    and nm in by_name
+                    and planned.get(nm, {}).get("parent", "auto") == "auto"
+                ):
+                    bind_edits.append(
+                        dict(
+                            action="bind",
+                            kind="mesh",
+                            id=by_name[nm],
+                            parent_id="DeformHeadContainer",
+                            space="canvas",
+                        )
+                    )
             for nm in (
                 "bow_l",
                 "bow_r",
@@ -608,6 +635,28 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
         # 2d. Multi-phoneme mouth system (works with OR without lip_closed)
         mouth_keys = [{OPEN: o, FORM: f} for o in (0.0, 0.25, 0.6, 1.0) for f in (-1.0, 0.0, 1.0)]
         mouth_targets = [o["target"] for o in objs if o["target"].startswith("mesh:ArtMeshMouth")]
+        if spherical and "mesh:ArtMeshMouth" in obj_targets:
+            # The generated contour meshes reverse winding on some mouth forms.
+            # Keep the actual mouth art. Only replace the editor's procedural outlines.
+            if "lip_closed" in by_name:
+                mouth_keys = [
+                    {OPEN: o, FORM: f}
+                    for o in (0.0, 0.055, 0.12, 0.35, 0.5, 0.65, 1.0)
+                    for f in (-1.0, 0.0, 1.0)
+                ]
+            outlines = [t for t in mouth_targets if t.startswith("mesh:ArtMeshMouth_lip_")]
+            diagnostics["suppressed_auto_lip_meshes"] = outlines
+            for t in outlines:
+                axes = tool(r, "workspace_inspect", scope="objects", target=t)["data"].get("axes", {})
+                keys = [dict(zip(axes, v)) for v in product(*axes.values())] if axes else mouth_keys
+                if not axes:
+                    perform(r, "keyform_apply", changes=[dict(op="seed", target=t, key=k) for k in keys])
+                perform(
+                    r,
+                    "keyform_apply",
+                    changes=[dict(op="set", target=t, key=k, channels={"opacity": 0.0}) for k in keys],
+                )
+            mouth_targets = [t for t in mouth_targets if t not in outlines]
         if "lip_closed" in by_name:
             for mt in mouth_targets:
                 perform(r, "keyform_apply", changes=[dict(op="seed", target=mt, key=k) for k in mouth_keys])
@@ -667,6 +716,9 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 sx = (0.95 + 0.35 * o) * (0.68 if f < 0 else (1.28 if f > 0 else 1.15))
                 sy = (0.70 + 0.90 * o) * (1.10 if f < 0 else (0.86 if f > 0 else 1.15))
                 try:
+                    operations = [dict(type="scale", pivot=[0.5, 0.45], factors=[sx, sy])]
+                    if spherical and "lip_closed" in by_name and o < 0.35:
+                        operations.append(dict(type="translate", delta=[0.0, -0.34 * (1.0 - o / 0.35)]))
                     perform(
                         r,
                         "rig_deform",
@@ -674,12 +726,31 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                             dict(
                                 target="mesh:ArtMeshMouth",
                                 key=k,
-                                operations=[dict(type="scale", pivot=[0.5, 0.45], factors=[sx, sy])],
+                                operations=operations,
                             )
                         ],
                     )
                 except Exception as exc:
+                    if spherical:
+                        raise RuntimeError(f"Invalid mouth key {k}") from exc
                     diagnostics.setdefault("warnings", []).append(str(exc)[:240])
+            if spherical and "lip_closed" in by_name and "mesh:ArtMeshMouth" in obj_targets:
+                # At rest the separate lip drawing is visible. Keep the hidden
+                # mouth on its first valid geometry instead of scaling a collapsed mesh.
+                perform(
+                    r,
+                    "keyform_apply",
+                    changes=[
+                        {
+                            "op": "copy",
+                            "target": "mesh:ArtMeshMouth",
+                            "channels": ["geometry"],
+                            "key": {OPEN: 0.0, FORM: f},
+                            "from": {OPEN: 0.055, FORM: f},
+                        }
+                        for f in (-1.0, 0.0, 1.0)
+                    ],
+                )
 
         # 2e. Eye blink lower-lash sync, smile-eye crescent switch, & eyewhite/irides clean hide at Open=0
         existing_params = {p["id"] for p in inspect_all(r, "parameters")}
@@ -733,9 +804,16 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 )
             sm_name = f"smile_lash-{side.lower()}"
             lash_t = f"mesh:ArtMeshEyelash{side}"
+            single_arc = (
+                spherical
+                and overrides.get("continuous_smile", False)
+                and overrides.get("smooth_closed_eyelash", True)
+                and lash_t in obj_targets
+            )
             if sm_name in by_name:
                 sm_t = "mesh:" + by_name[sm_name]
-                sm_keys = [{op_param: o, sp: s} for o in (0.0, 1.0) for s in (0.0, 1.0)]
+                blink_levels = (0.0, 0.06, 0.12, 1.0) if spherical else (0.0, 1.0)
+                sm_keys = [{op_param: o, sp: s} for o in blink_levels for s in (0.0, 1.0)]
                 perform(r, "keyform_apply", changes=[dict(op="seed", target=sm_t, key=k) for k in sm_keys])
                 perform(
                     r,
@@ -745,7 +823,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                             op="set",
                             target=sm_t,
                             key=k,
-                            channels={"opacity": 1.0 if (k[sp] > 0.5 and k[op_param] < 0.2) else 0.0},
+                            channels={"opacity": 1.0 if (not single_arc and k[sp] > 0.5 and k[op_param] < 0.1) else 0.0},
                         )
                         for k in sm_keys
                     ],
@@ -762,7 +840,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                                 op="set",
                                 target=lash_t,
                                 key=k,
-                                channels={"opacity": 0.0 if (k[sp] > 0.5 and k[op_param] < 0.2) else 1.0},
+                                channels={"opacity": 0.0 if (not single_arc and k[sp] > 0.5 and k[op_param] < 0.1) else 1.0},
                             )
                             for k in sm_keys
                         ],
@@ -807,14 +885,140 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                         ],
                     )
 
+            if spherical and overrides.get("adaptive_lids", False):
+                # Start every key from the open mesh. The imported closed mesh
+                # reverses some triangles and leaves both eye corners exposed.
+                # Contract the iris mask towards the lower lid without collapsing it.
+                white = f"mesh:ArtMeshEyewhite{side}"
+                iris = f"mesh:ArtMeshIrides{side}"
+                if white in obj_targets:
+                    keys = (0.0, 0.06, 0.12, 0.22, 1.0)
+                    for target in (white, iris):
+                        if target not in obj_targets:
+                            continue
+                        axes = tool(r, "workspace_inspect", scope="objects", target=target)["data"]["axes"]
+                        axes[op_param] = sorted(set(keys).union(axes.get(op_param, [])))
+                        grid = [dict(zip(axes, vals)) for vals in product(*axes.values())]
+                        perform(
+                            r, "keyform_apply", changes=[dict(op="seed", target=target, key=k) for k in grid]
+                        )
+                        edits, deform = [], []
+                        for k in grid:
+                            t = k[op_param]
+                            alpha = min(1.0, max(0.0, (t - 0.06) / 0.10))
+                            if target == white and t < 1:
+                                edits.append(
+                                    dict(
+                                        op="copy",
+                                        target=target,
+                                        key=k,
+                                        channels=["geometry"],
+                                        **{"from": {**k, op_param: 1.0}},
+                                    )
+                                )
+                                deform.append(
+                                    dict(
+                                        target=target,
+                                        key=k,
+                                        operations=[
+                                            dict(
+                                                type="scale",
+                                                pivot=[0.5, 0.875],
+                                                factors=[1.0, 0.035 + 0.965 * t],
+                                            )
+                                        ],
+                                    )
+                                )
+                            edits.append(dict(op="set", target=target, key=k, channels={"opacity": alpha}))
+                        perform(r, "keyform_apply", changes=edits)
+                        if deform:
+                            perform(r, "rig_deform", changes=deform)
+
+            if spherical and overrides.get("smooth_closed_eyelash", True):
+                target = f"mesh:ArtMeshEyelash{side}"
+                if target in obj_targets:
+                    axes = tool(r, "workspace_inspect", scope="objects", target=target)["data"].get("axes", {})
+                    keys = [dict(zip(axes, v)) for v in product(*axes.values())]
+                    closed = [k for k in keys if k.get(op_param, 1) < 1.0]
+                    if closed:
+                        perform(
+                            r,
+                            "keyform_apply",
+                            changes=[
+                                {
+                                    "op": "copy",
+                                    "target": target,
+                                    "key": k,
+                                    "channels": ["geometry"],
+                                    "from": {**k, op_param: 1.0},
+                                }
+                                for k in closed
+                            ],
+                        )
+                        for k in closed:
+                            closed_weight = 1.0 - k[op_param]
+                            # One visible contour across partial smiles. Interpolating two
+                            # opaque drawings at different heights creates double lashes.
+                            smile = k.get(sp, 0.0) * max(0.0, 1.0 - k[op_param] / 0.105) if single_arc else 0.0
+                            height = 1.0 - 0.72 * closed_weight + smile * 0.56
+                            perform(
+                                r,
+                                "rig_deform",
+                                changes=[
+                                    dict(
+                                        target=target,
+                                        key=k,
+                                        operations=[
+                                            dict(type="scale", pivot=[0.5, 0.85], factors=[1.0, height]),
+                                            dict(type="translate", delta=[0.0, 0.56 * closed_weight]),
+                                        ],
+                                    )
+                                ],
+                            )
+
         # 2f. Unified Kinematic Spine + Shoulders + Neck using Auto-Solved Pivots & Replayable Overrides
         sp_cfg = overrides["spine"]
         if planar:
             sp_cfg = dict(sp_cfg, head_x_deg=0, neck_head_x_deg=0)
+        elif spherical:
+            sp_cfg = dict(
+                sp_cfg, head_x_deg=0, neck_head_x_deg=overrides["spherical_xy"].get("neck_follow", 0.12)
+            )
         elif cylindrical:
-            neck = overrides.get("cylindrical_x", {}).get("neck_head_x_deg", sp_cfg.get("neck_head_x_deg", 0.65))
+            neck = overrides.get("cylindrical_x", {}).get(
+                "neck_head_x_deg", sp_cfg.get("neck_head_x_deg", 0.65)
+            )
             sp_cfg = dict(sp_cfg, head_x_deg=0, neck_head_x_deg=neck)
         spine_ok = []
+        # Optional neck compensation for small tracking rolls.
+        # The input AngleZ and AngleX tracks stay independent.
+        damp = sp_cfg.get("roll_relief", 0.0) if spherical else 0.0
+        if damp and "warp:DeformHeadContainer" in obj_targets:
+            fl, ft, fr, fb = qa_bboxes["face"]
+            jid = "JointRollResponse"
+            perform(
+                r,
+                "canvas_rotation",
+                id=jid,
+                name=jid,
+                meshes=[],
+                deformer_id="DeformHeadContainer",
+                add_to="parent_of_deformer",
+                origin=[(fl + fr) / 2, ft + 0.87 * (fb - ft)],
+                angle=0.0,
+            )
+            target = "rotation:" + jid
+            roll_keys = [{Z: z} for z in (-30.0, -14.0, -7.0, 0.0, 7.0, 14.0, 30.0)]
+            perform(r, "keyform_apply", changes=[dict(op="seed", target=target, key=k) for k in roll_keys])
+            perform(
+                r,
+                "keyform_apply",
+                changes=[
+                    dict(op="set", target=target, key=k, geometry={"angle": round(-k[Z] * damp * weight, 4)})
+                    for k, weight in zip(roll_keys, (0.0, 0.59, 1.0, 1.0, 1.0, 0.59, 0.0))
+                ],
+            )
+            spine_ok.append(jid)
         if "warp:DeformBodyZBreath" in obj_targets and "JointSpine" in pivots:
             perform(
                 r,
@@ -1087,7 +1291,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
         diagnostics["planned_physics"] = rig_plan.apply_physics(
             planned, qa_bboxes, pivots, phys_candidates, p_cfg, profiles, overrides.get("planned_parameter_ids", "name")
         )
-        if cylindrical:
+        if cylindrical or spherical:
             skip = {n for n, s in planned.items() if s["parent"] == "body"}
             if front_parent == "DeformHairFrontPhysics" and "front hair" in by_name:
                 skip.update(n for n in front_strand_names if planned.get(n, {}).get("parent", "auto") == "auto")
@@ -1097,9 +1301,38 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                       if joint in pivots and key in p_cfg]
             grouped = {n for group in active if len(group) > 1 for n in group}
             early = {group[0] for group in active if len(group) == 1} - grouped
-            diagnostics["cylindrical_x_modules"] = apply_cylindrical_x_rig(
-                r, union_bbox, by_name, obj_targets, qa_bboxes, overrides.get("cylindrical_x", {}),
-                skip, planned, only=early)
+            if spherical:
+                # These meshes need varying displacement from root to tip. A
+                # rotation below their XY warp would sample the pivot only.
+                early -= {"bang_l", "bang_c", "bang_r", "ears-l", "ears-r"}
+                if overrides.get("spherical_xy", {}).get("crown"):
+                    early -= {"side_hair_l", "side_hair_r"}
+                if crown_cfg.get("root_lock"):
+                    early.discard("back hair")
+                portraits = {k: v for k, v in by_name.items() if k in early - skip}
+                diagnostics["spherical_xy_modules"] = apply_spherical_xy_rig(
+                    r,
+                    perform,
+                    union_bbox,
+                    portraits,
+                    set(),
+                    qa_bboxes,
+                    overrides.get("cylindrical_x", {}),
+                    overrides.get("spherical_y", {}),
+                    overrides.get("spherical_xy", {}),
+                )
+            else:
+                diagnostics["cylindrical_x_modules"] = apply_cylindrical_x_rig(
+                    r,
+                    union_bbox,
+                    by_name,
+                    obj_targets,
+                    qa_bboxes,
+                    overrides.get("cylindrical_x", {}),
+                    skip,
+                    planned,
+                    only=early,
+                )
             skip = skip | early
         phys_ok = []
         s_curve_ok = []
@@ -1252,6 +1485,12 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 )
             return None
 
+        settle = (
+            spherical
+            and enable_grav
+            and overrides.get("segmented_gravity", False)
+            and "physics" not in overrides
+        )
         for mnames, rot_id, pid, cfg_key, p_inputs in phys_candidates:
             mids = [by_name[nm] for nm in mnames if nm in by_name]
             if not mids or rot_id not in pivots or cfg_key not in p_cfg:
@@ -1259,9 +1498,52 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
             c = p_cfg[cfg_key]
             safe_k = cfg_key.replace(" ", "_")
             p9_spec = build_strand_p9(cfg_key, mnames)
+            if (
+                spherical
+                and crown_cfg.get("root_lock")
+                and cfg_key not in skip
+                and cfg_key in ("bang_l", "bang_c", "bang_r", "back hair")
+            ):
+                # Rotate each lock around its attachment, not the whole cap.
+                back = cfg_key == "back hair"
+                driver = "ParamHairBack" if back else "ParamHairFront"
+                gain = crown_cfg["back_swing"] if back else crown_cfg["bang_swing"]
+                name = "Secondary_" + safe_k
+                perform(
+                    r,
+                    "canvas_rotation",
+                    id=name,
+                    name=name,
+                    meshes=mids,
+                    add_to="parent_of_selected",
+                    origin=pivots[rot_id],
+                    angle=0.0,
+                )
+                target = "rotation:" + name
+                keys = [{driver: v} for v in (-1.0, 0.0, 1.0)]
+                perform(r, "keyform_apply", changes=[dict(op="seed", target=target, key=k) for k in keys])
+                perform(
+                    r,
+                    "keyform_apply",
+                    changes=[
+                        dict(op="set", target=target, key=k, geometry={"angle": k[driver] * gain}) for k in keys
+                    ],
+                )
 
             # Step A: M3.1 Earth-Gravity Counter-Rotation (or 0-deg static rotation anchor for non-gravity 9-axis strands)
             g_ratio = float(c.get("gravity_ratio", 0.0))
+            if (
+                settle
+                and cfg_key in hair_gravity.ROOT_RATIO
+                and len(mids) == 1
+                and planned.get(cfg_key, {}).get("parent", "auto") != "body"
+            ):
+                status = hair_gravity.bind(
+                    r, mids[0], cfg_key, qa_bboxes[cfg_key], qa_bboxes["face"], head_z_deg, body_z_deg
+                )
+                diagnostics.setdefault("segmented_gravity", {})[cfg_key] = status
+                if status == "bound":
+                    g_ratio = hair_gravity.ROOT_RATIO[cfg_key]
             if enable_grav and g_ratio > 0.001:
                 gid = f"Grav_{safe_k}"
                 perform(
@@ -1394,12 +1676,36 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
             ):
                 pid_tail = f"{pid}Tail"
                 ensure_param(pid_tail, -1.0, 1.0, 0.0)
+                leaf_tip = (
+                    crown_cfg.get("leaf_tips")
+                    and cfg_key in front_strand_names
+                    and cfg_key not in skip
+                    and len(mids) == 1
+                )
+                if leaf_tip:
+                    # Fit XY inside the pendulum first. A rotation anchor below
+                    # the tip warp would sample one displacement for the entire lock.
+                    diagnostics["spherical_xy_modules"] += apply_spherical_xy_rig(
+                        r,
+                        perform,
+                        union_bbox,
+                        {cfg_key: mids[0]},
+                        set(),
+                        qa_bboxes,
+                        overrides.get("cylindrical_x", {}),
+                        overrides.get("spherical_y", {}),
+                        overrides["spherical_xy"],
+                    )
+                    skip.add(cfg_key)
                 # The new rotation parent has its own origin. Fit the child warp in that frame.
                 bl, bt, br, bb = get_mesh_bounds(r, mids[0])
                 spec = planned.get(mnames[0], {})
                 oriented = spec.get("physics") == "strand"
                 w, h = br - bl, bb - bt
                 pad = min(w, h) * 0.12 if oriented else 18.0
+                if leaf_tip:
+                    pad = .07*min(w,h)
+                    diagnostics.setdefault("tip_local_size",{})[cfg_key]=[w,h]
                 if oriented:
                     tip = spec.get("tip") or infer_tip(spec["pivot"], w, h)
                     diagnostics["planned_physics"][mnames[0]].update(tip_uv=tip, pivot_uv=spec["pivot"],
@@ -1409,6 +1715,13 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 t_rows, t_cols = (6, 3) if hd_tail else (4, 2)
                 if oriented and abs((tip[0] - spec["pivot"][0]) * w) > abs((tip[1] - spec["pivot"][1]) * h):
                     t_rows, t_cols = t_cols, t_rows
+                same_nodes = leaf_tip and crown_cfg.get("same_nodes")
+                if same_nodes:
+                    # In a child of WarpXY the full parent grid is [0,1]^2.
+                    # Share its nodes to avoid resampling the highlight on an
+                    # unrelated, smaller rectangle, even at zero tip motion.
+                    t_rows, t_cols = (4, 6) if cfg_key.startswith("bang_") else (7, 3)
+                    bl, bt, br, bb, pad = 0.0, 0.0, 1.0, 1.0, 0.0
                 perform(
                     r,
                     "canvas_warp",
@@ -1428,7 +1741,39 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 )
                 bend = float(c["tail_bend"])
                 for sign in (-1.0, 1.0):
-                    if oriented:
+                    if same_nodes:
+                        weights = (
+                            (0.0, 0.0, 0.0, 0.08, 1.0)
+                            if t_rows == 4
+                            else (0.0, 0.0, 0.0, 0.01, 0.08, 0.32, 0.75, 1.0)
+                        )
+                        stride = t_cols + 1
+                        ops = [
+                            dict(
+                                type="translate",
+                                delta=[sign * bend * w * f, 0.0],
+                                selection={"indices": list(range(j * stride, (j + 1) * stride))},
+                            )
+                            for j, f in enumerate(weights)
+                            if f
+                        ]
+                    elif leaf_tip:
+                        weights = (
+                            (0.0, 0.0, 0.01, 0.07, 0.21, 0.52, 1.0)
+                            if t_rows == 6
+                            else (0.0, 0.0, 0.04, 0.32, 1.0)
+                        )
+                        stride = t_cols + 1
+                        ops = [
+                            dict(
+                                type="translate",
+                                delta=[sign * bend * f, 0.0],
+                                selection={"indices": list(range(j * stride, (j + 1) * stride))},
+                            )
+                            for j, f in enumerate(weights)
+                            if f
+                        ]
+                    elif oriented:
                         ops = tail_operations((w, h), pad, spec["pivot"], tip, t_rows, t_cols, bend, sign)
                     else:
                         ops = vertical_tail_operations(t_rows, t_cols, bend, sign)
@@ -1884,6 +2229,19 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
                 ):
                     p9_ok.append("Warp9AxFrontHair")
         diagnostics["parallax_9axis_modules"] = p9_ok
+        if spherical:
+            filtered = {k: v for k, v in by_name.items() if k not in skip}
+            diagnostics["spherical_xy_modules"] += apply_spherical_xy_rig(
+                r,
+                perform,
+                union_bbox,
+                filtered,
+                obj_targets,
+                qa_bboxes,
+                overrides.get("cylindrical_x", {}),
+                overrides.get("spherical_y", {}),
+                overrides.get("spherical_xy", {}),
+            )
         if cylindrical:
             diagnostics["cylindrical_x_modules"] += apply_cylindrical_x_rig(
                 r, union_bbox, by_name, obj_targets, qa_bboxes, overrides.get("cylindrical_x", {}), skip, planned)
@@ -2165,8 +2523,8 @@ def main():
     ap.add_argument("--editor", type=Path, help="Path to PSD2Live.exe (or set PSD2LIVE_EXE)")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--flow", type=Path, help="Optional flow.json generated by fit_grid.py")
-    ap.add_argument("--head-mode", choices=["planar", "parallax", "cylindrical-x"],
-                    help="Lock XY, use depth planes, or project a horizontal turn without --flow")
+    ap.add_argument("--head-mode", choices=["planar", "parallax", "cylindrical-x", "spherical-xy"],
+                    help="Choose one head driver, including the combined spherical XY projection")
     ap.add_argument("--ref", type=Path, help="Optional neutral reference used by the pixel gate")
     ap.add_argument("--overrides", type=Path, default=HERE / "rig.json")
     args = ap.parse_args()

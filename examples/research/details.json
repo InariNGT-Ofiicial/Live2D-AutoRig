@@ -1,0 +1,15 @@
+{
+  "iris_cover": {"L": "EyeVeil_L", "R": "EyeVeil_R"},
+  "teeth": "UpperTeeth",
+  "highlights": [
+    {
+      "layers": ["FabricLight_L", "FabricLight_C", "FabricLight_R"],
+      "drivers": {"ParamBodyAngleX": [10, 1], "ParamBodyAngleY": [10, 0.22], "ParamBodyAngleZ": [10, 0.12]}
+    },
+    {
+      "layers": ["MetalLight_L", "MetalLight_C", "MetalLight_R"],
+      "drivers": {"ParamAngleX": [30, 1], "ParamAngleY": [30, 0.35]},
+      "bias": 0.05
+    }
+  ]
+}

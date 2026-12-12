@@ -328,19 +328,39 @@ def verify_head_mode(folder, mode):
             raise ValueError("Missing or conflicting cylindrical X warps")
         if "ParamAngleX" not in outputs or {"ParamAngleY", "ParamAngleX2"} & outputs:
             raise ValueError("Cylindrical mode needs isolated X control")
+    elif mode == "spherical-xy":
+        required = {"WarpXYFace(4x6)", "WarpXYEyes(2x6)", "WarpXY_bow_l", "WarpXY_back_hair"}
+        if turns or side or not required <= set(diag["spherical_xy_modules"]):
+            raise ValueError("Missing or conflicting XY projection")
+        if not {"ParamAngleX", "ParamAngleY"} <= outputs or "ParamAngleX2" in outputs:
+            raise ValueError("Combined XY needs the two native head channels")
+        if diag["segmented_gravity"].get("back hair") != "bound":
+            raise ValueError("Back hair gravity missing")
     else:
         if not {"Warp9AxFaceJaw", "Warp9AxEyes", "Warp9Ax_bow_l"} <= set(turns):
             raise ValueError("Missing face, eye or ornament turn")
         if "WarpX2_bow_l" not in side or "ParamAngleX2" not in outputs or len(diag["brow_opacity"]) != 2:
             raise ValueError("Incomplete extra turn or missing brow keys")
     count = len(turns) + len(diag.get("cylindrical_x_modules", []))
+    count += len(diag.get("spherical_xy_modules", []))
     print(f"PASS: {mode}, {count} turn warps, additive expressions and VTS mapping.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mascot-out", type=Path, help="Only build the six-layer fixture and keep it in a fresh directory")
+    keep = parser.add_mutually_exclusive_group()
+    keep.add_argument("--mascot-out", type=Path, help="Only build the six-layer fixture and keep it in a fresh directory")
+    keep.add_argument("--portrait-out", type=Path, help="Build and keep a 45-layer spherical XY test portrait")
     options = parser.parse_args()
+    if options.portrait_out:
+        folder = options.portrait_out.resolve()
+        folder.mkdir(parents=True, exist_ok=False)
+        avatar, plan, parts = fixture(folder, True)
+        with mock_services(avatar, plan, parts):
+            run("autorig.py", "--image", folder / "portrait.png", "--intent", "fixture goal", "--llm",
+                "--nb3", "--ref", folder / "portrait.png", "--stop-after", "psd", "--out", folder / "export")
+        verify_head_mode(folder, "spherical-xy")
+        sys.exit(0)
     if options.mascot_out:
         options.mascot_out.mkdir(parents=True, exist_ok=False)
         directional_fixture(options.mascot_out.resolve())
@@ -362,3 +382,4 @@ if __name__ == "__main__":
             verify_head_mode(folder, "parallax" if detailed else "planar")
             if detailed:
                 verify_head_mode(folder, "cylindrical-x")
+                verify_head_mode(folder, "spherical-xy")

@@ -1,0 +1,10 @@
+{
+  "hair": {
+    "side": ["side_hair_l", "side_hair_r"],
+    "rear": ["twintail_l", "twintail_r"]
+  },
+  "seams": [
+    ["back_strand_l", "back hair", 0.60],
+    ["back hair", "back_strand_r", 0.60]
+  ]
+}

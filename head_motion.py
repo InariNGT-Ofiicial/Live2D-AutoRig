@@ -4,6 +4,12 @@ from itertools import product
 
 
 def select_mode(config, flow, mode=None):
+    if mode == "spherical-xy" or config.get("enable_spherical_xy"):
+        if mode not in (None, "spherical-xy") or flow or any(
+            config.get(k) for k in ("enable_cylindrical_x", "enable_spherical_y", "enable_9axis_parallax", "planar_lock_xy")
+        ):
+            raise ValueError("Unified XY needs one head driver, without flow or another turn mode")
+        return "spherical-xy"
     if config.get("enable_cylindrical_x") or mode == "cylindrical-x":
         if mode not in (None, "cylindrical-x") or config.get("enable_9axis_parallax"):
             raise ValueError("Cylindrical X conflicts with another head mode")

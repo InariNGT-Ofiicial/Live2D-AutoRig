@@ -1,0 +1,71 @@
+{
+  "spherical_xy": {
+    "corner_damp": 0.93,
+    "feature_offsets": {
+      "yaw": {
+        "eye": 28,
+        "lip": 57,
+        "nose": 94
+      },
+      "up": {
+        "eye": 13,
+        "nose": 12,
+        "lip": 6
+      },
+      "down": {
+        "eye": -23.0,
+        "lip": -23.0,
+        "nose": -23.0
+      }
+    },
+    "projection": {
+      "eye_depth": 0.72,
+      "tilt": 0.027,
+      "upper": -18.05,
+      "lower": -6.0,
+      "side": 1,
+      "nose_arc": 4.0
+    },
+    "profile": {
+      "near_skin": 0.084,
+      "far_skin": 0.025,
+      "chin": 0.125,
+      "fringe": 0.052,
+      "near_lock": 0.099,
+      "far_lock": 0.046,
+      "near_pin": 0.088,
+      "far_pin": -0.009,
+      "root_tuck": 0.106
+    },
+    "crown": {
+      "near": 0.085,
+      "far": 0.039,
+      "center": 0.114,
+      "root_lock": true,
+      "back_swing": 1.05,
+      "bang_swing": 0.86,
+      "align_sides": true,
+      "leaf_tips": true,
+      "same_nodes": true
+    },
+    "neck_follow": 0.12
+  },
+  "spherical_y": {
+    "base_amp_y_ratio": 0.053,
+    "up_pitch_boost": 1.5,
+    "spherical_arc_ratio": 0.0085,
+    "face_up_cheek_slim": 0.014,
+    "face_down_jaw_slim": 0.022,
+    "eyes_depth_y": 0.96,
+    "eyes_vertical_compress": 0.055,
+    "brows_depth_y": 0.98,
+    "nose_depth_y": 1.14,
+    "mouth_depth_y": 0.88,
+    "ornament_depth_y": 0.44,
+    "top_ear_depth_y": -0.26
+  },
+  "adaptive_lids": true,
+  "continuous_smile": true,
+  "smooth_closed_eyelash": true,
+  "segmented_gravity": true
+}
