@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
@@ -13,7 +14,7 @@ from psd_tools import PSDImage
 from psd_tools.api.layers import PixelLayer
 
 from qa import run_qa_gate
-from autorig import run_pipeline
+from autorig import bind_brow_form, brow_tracking, run_pipeline
 from head_motion import Parallax, neutral_keys, select_mode
 from cylindrical_x_rig import cyl_proj_dx
 
@@ -63,6 +64,40 @@ class HeadMotionTests(unittest.TestCase):
                 self.assertTrue((np.diff(grid[:, :, 1], axis=0) > 0).all())
                 if x == y == 0:
                     np.testing.assert_array_equal(grid, rest)
+
+
+class BrowTests(unittest.TestCase):
+    def test_tracking_uses_height_only_for_present_brows(self):
+        def mapping(*layers):
+            return {inp: out for inp, out, *_ in brow_tracking(layers)}
+        self.assertEqual(mapping("face"), {})
+        self.assertEqual(mapping("eyebrow-l"), {"BrowLeftY": "ParamBrowLY"})
+        self.assertEqual(mapping("eyebrow-r"), {"BrowRightY": "ParamBrowRY"})
+
+    def test_tilt_mirrors_corners_and_leaves_the_center_fixed(self):
+        for side in ("L", "R"):
+            param = f"ParamBrow{side}Form"
+            with self.subTest(side=side), patch("autorig.perform") as edit, \
+                    patch("autorig.get_mesh_bounds", return_value=(0.15, 0.15, 0.85, 0.85)):
+                bind_brow_form(None, "Brow", side, param, 0.12)
+                calls = {call.args[1]: call.kwargs for call in edit.call_args_list}
+                self.assertTrue(calls["rig_create_warp"]["fit_local"])
+                grid = calls["warp_set_topology"]
+                poses = {}
+                for change in calls["rig_deform"]["changes"]:
+                    self.assertEqual(change["target"], f"warp:WarpVBBrow{side}")
+                    dy = np.zeros((grid["rows"] + 1, grid["columns"] + 1))
+                    for op in change["operations"]:
+                        dy.flat[op["selection"]["indices"]] = op["delta"][1]
+                    poses[change["key"][param]] = dy if side == "L" else dy[:, ::-1]
+                np.testing.assert_allclose(poses[-1], [[-0.12, 0, 0.084]] * 3)
+                np.testing.assert_allclose(poses[1], [[0.132, 0, -0.072]] * 3)
+
+    def test_rejects_brow_outside_parent_before_writing_keys(self):
+        with patch("autorig.perform") as edit, patch("autorig.get_mesh_bounds", return_value=(-3, -6, -2, -5)):
+            with self.assertRaisesRegex(ValueError, "WarpVBBrowL"):
+                bind_brow_form(None, "Brow", "L", "ParamBrowLForm", 0.12)
+            self.assertNotIn("keyform_apply", [call.args[1] for call in edit.call_args_list])
 
 
 class PipelineTests(unittest.TestCase):

@@ -193,6 +193,42 @@ def verify_tail_fit(project, layer_name, ancestors=()):
             chain = chain[next(i for i,n in enumerate(chain) if n.startswith(prefix)) + 1:]
 
 
+def verify_brow_fit(project):
+    """Reopen the synthetic portrait and check local bounds, independent axes and corner motion."""
+    from editor import inspect_all, isolated_editor, perform, tool
+
+    with isolated_editor() as rpc:
+        perform(rpc, "project_open", path=str(project.resolve()))
+        meshes = {o["name"]: o for o in inspect_all(rpc, "objects") if o["target"].startswith("mesh:")}
+        for side in ("L", "R"):
+            mesh = meshes[f"eyebrow-{side.lower()}"]
+            name = f"WarpVBBrow{side}"
+            target = f"warp:{name}"
+            form = f"ParamBrow{side}Form"
+            box = tool(rpc, "mesh_get_topology", target=mesh["target"], limit=1)["data"]["bounds"]
+            if mesh["parentId"] != name or not (0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1):
+                raise ValueError(f"{mesh['name']} outside {name} after saving: {box}")
+            for obj, axis in ((mesh["target"], f"ParamBrow{side}Y"), (target, form)):
+                axes = tool(rpc, "workspace_inspect", scope="objects", target=obj)["data"]["axes"]
+                if axes != {axis: [-1, 0, 1]}:
+                    raise ValueError(f"Incorrect brow axis on {obj}: {axes}")
+
+            def heights(value):
+                data = tool(rpc, "warp_get_controls", target=target, coordinate={form: value},
+                            detail="points", limit=9)["data"]
+                return {(p["row"], p["column"]): p["y"] for p in data["controls"]}
+
+            rest = heights(0)
+            inner, outer = (0, 2) if side == "L" else (2, 0)
+            for key in (-1, 1):
+                pose = heights(key)
+                for row in range(3):
+                    if not (key * (pose[row, inner] - rest[row, inner]) > 0
+                            and key * (pose[row, outer] - rest[row, outer]) < 0
+                            and abs(pose[row, 1] - rest[row, 1]) < 1e-5):
+                        raise ValueError(f"Incorrect tilt on {name}, key {key}, row {row}")
+
+
 def directional_fixture(folder):
     """A wide mechanical mascot, with no standard hair, ribbon, eyes or mouth layers."""
     size = (768, 512)
@@ -311,12 +347,23 @@ def verify_head_mode(folder, mode):
     refs = read(runtime / report["audit"]["manifest"])["FileReferences"]
     if diag["head_mode"] != mode or diag.get("head_flow_applied") or diag.get("side60_err"):
         raise ValueError(f"Conflicting head motion in {mode}")
+    layers = {layer["name"] for layer in read(target / "qa_gate/QA_gate_report.json")["layers"]}
+    brows = [(s, inp) for s, inp in (("L", "BrowLeftY"), ("R", "BrowRightY"))
+             if f"eyebrow-{s.lower()}" in layers]
     for suffix in ("gentle_sad", "pout_puff", "smile_crescent"):
         entry = next(x for x in refs["Expressions"] if x["File"].endswith(f".{suffix}.exp3.json"))
         params = read(runtime / entry["File"])["Parameters"]
         if not params or any(p["Blend"] != "Add" for p in params):
             raise ValueError(f"Non-additive {suffix}")
+        if suffix in ("gentle_sad", "pout_puff"):
+            expected = -1 if suffix == "gentle_sad" else 1
+            forms = {p["Id"]: p["Value"] for p in params if p["Id"].startswith("ParamBrow")}
+            if forms != {f"ParamBrow{s}Form": expected for s, _ in brows}:
+                raise ValueError(f"Incorrect brow expression in {suffix}")
     mapping = read(runtime / report["audit"]["vtube_json"])["ParameterSettings"]
+    tracking = sorted((m["Input"], m["OutputLive2D"]) for m in mapping if m["Input"].startswith("Brow"))
+    if tracking != [(inp, f"ParamBrow{s}Y") for s, inp in brows]:
+        raise ValueError(f"Incorrect brow tracking in {mode}: {tracking}")
     outputs = {m["OutputLive2D"] for m in mapping}
     turns, side = diag["parallax_9axis_modules"], diag["side60_modules"]
     if mode == "planar":
@@ -329,6 +376,7 @@ def verify_head_mode(folder, mode):
         if "ParamAngleX" not in outputs or {"ParamAngleY", "ParamAngleX2"} & outputs:
             raise ValueError("Cylindrical mode needs isolated X control")
     elif mode == "spherical-xy":
+        verify_brow_fit(target / "portrait.psd2live")
         required = {"WarpXYFace(4x6)", "WarpXYEyes(2x6)", "WarpXY_bow_l", "WarpXY_back_hair"}
         if turns or side or not required <= set(diag["spherical_xy_modules"]):
             raise ValueError("Missing or conflicting XY projection")

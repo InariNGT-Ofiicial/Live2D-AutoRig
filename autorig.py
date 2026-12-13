@@ -2062,75 +2062,11 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
 
             # 3) ParamBrowLForm / ParamBrowRForm: expressive worried (-1) vs angry (+1) eyebrow tilt
             tilt = float(vb.get("brow_form_tilt", 0.12))
-            for side, nm, inner_cols, outer_cols in [
-                ("L", "eyebrow-l", [0, 3, 6], [2, 5, 8]),  # screen-right brow: inner corner is col 0
-                ("R", "eyebrow-r", [2, 5, 8], [0, 3, 6]),  # screen-left brow: inner corner is col 2
-            ]:
-                if nm in by_name and nm in qa_bboxes:
+            for side, nm in (("L", "eyebrow-l"), ("R", "eyebrow-r")):
+                if nm in by_name:
                     bp = f"ParamBrow{side}Form"
                     ensure_param(bp, -1.0, 1.0, 0.0)
-                    bl, bt, br, bb = qa_bboxes[nm]
-                    pad = 16.0
-                    wid = f"WarpVBBrow{side}"
-                    perform(
-                        r,
-                        "canvas_warp",
-                        id=wid,
-                        name=wid,
-                        meshes=[by_name[nm]],
-                        add_to="parent_of_selected",
-                        bounds=dict(x=bl - pad, y=bt - pad, w=(br - bl) + 2 * pad, h=(bb - bt) + 2 * pad),
-                        rows=2,
-                        columns=2,
-                    )
-                    perform(
-                        r,
-                        "keyform_apply",
-                        changes=[dict(op="seed", target=f"warp:{wid}", key={bp: v}) for v in (-1.0, 0.0, 1.0)],
-                    )
-                    # -1 = worried (inner UP, outer DOWN); +1 = angry (inner DOWN, outer UP)
-                    perform(
-                        r,
-                        "rig_deform",
-                        changes=[
-                            dict(
-                                target=f"warp:{wid}",
-                                key={bp: -1.0},
-                                operations=[
-                                    dict(
-                                        type="translate", delta=[0.0, -tilt], selection={"indices": inner_cols}
-                                    ),
-                                    dict(
-                                        type="translate",
-                                        delta=[0.0, tilt * 0.7],
-                                        selection={"indices": outer_cols},
-                                    ),
-                                ],
-                            )
-                        ],
-                    )
-                    perform(
-                        r,
-                        "rig_deform",
-                        changes=[
-                            dict(
-                                target=f"warp:{wid}",
-                                key={bp: 1.0},
-                                operations=[
-                                    dict(
-                                        type="translate",
-                                        delta=[0.0, tilt * 1.1],
-                                        selection={"indices": inner_cols},
-                                    ),
-                                    dict(
-                                        type="translate",
-                                        delta=[0.0, -tilt * 0.6],
-                                        selection={"indices": outer_cols},
-                                    ),
-                                ],
-                            )
-                        ],
-                    )
+                    bind_brow_form(r, by_name[nm], side, bp, tilt)
                     vb_ok.append(bp)
         diagnostics["vbridger_params"] = vb_ok
 
@@ -2405,8 +2341,7 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
             ("MouthSmile", "ParamMouthForm", 0, 1, -1, 1, 10),
             ("MouthX", "ParamMouthX", -1, 1, -1, 1, 10),
             ("CheekPuff", "ParamCheekPuff", 0, 1, 0, 1, 10),
-            ("BrowLeftY", "ParamBrowLForm", -1, 1, -1, 1, 12),
-            ("BrowRightY", "ParamBrowRForm", -1, 1, -1, 1, 12),
+            *brow_tracking(by_name),
         ]
         vts_cfg = {
             "Version": 1,
@@ -2503,6 +2438,48 @@ def run_pipeline(psd_path, out_dir, overrides_path, flow_path=None, ref_path=Non
         (out_dir / filename).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Exported {m3_path} ({phys_cnt} physics groups, {len(exps)} expressions)")
     return summary
+
+
+def brow_tracking(meshes):
+    """PSD2Live can supply both Y parameters even on a portrait without brow meshes."""
+    return [
+        (inp, f"ParamBrow{side}Y", -1, 1, -1, 1, 12)
+        for side, inp in (("L", "BrowLeftY"), ("R", "BrowRightY"))
+        if f"eyebrow-{side.lower()}" in meshes
+    ]
+
+
+def bind_brow_form(r, mesh_id, side, param, tilt):
+    """Tilt the brow in its parent's space, leaving native Y keys on the mesh."""
+    name = f"WarpVBBrow{side}"
+    target = f"warp:{name}"
+    # DeformBrowShape can be a unit warp. A PSD pixel rectangle is invalid there.
+    perform(r, "rig_create_warp", id=name, name=name, targets=[f"mesh:{mesh_id}"],
+            rows=2, columns=2, fit_local=True)
+    # Fitting aligns samples to the parent. Bezier control counts can differ
+    # from the lattice indexed by rig_deform. Resample before adding tilt.
+    perform(r, "warp_set_topology", target=target, rows=2, columns=2)
+    bounds = get_mesh_bounds(r, mesh_id)
+    left, top, right, bottom = bounds
+    if not (-0.001 <= left < right <= 1.001 and -0.001 <= top < bottom <= 1.001):
+        raise ValueError(f"{name}: brow mesh outside fitted warp: {bounds}")
+
+    perform(r, "keyform_apply", changes=[
+        dict(op="seed", target=target, key={param: v}) for v in (-1.0, 0.0, 1.0)
+    ])
+    if not tilt:
+        return
+    # The character's left brow is on screen right. Keep the center column fixed.
+    inner, outer = [0, 3, 6], [2, 5, 8]
+    if side == "R":
+        inner, outer = outer, inner
+    perform(r, "rig_deform", changes=[
+        dict(target=target, key={param: value}, operations=[
+            dict(type="translate", delta=[0.0, tilt * dy_in], selection={"indices": inner}),
+            dict(type="translate", delta=[0.0, tilt * dy_out], selection={"indices": outer}),
+        ])
+        for value, dy_in, dy_out in ((-1.0, -1.0, 0.7), (1.0, 1.1, -0.6))
+    ])
 
 
 def main():
