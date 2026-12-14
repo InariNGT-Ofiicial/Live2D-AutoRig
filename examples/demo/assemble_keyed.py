@@ -232,7 +232,9 @@ def add_trimmed_layer(psd: PSDImage, name: str, rgba: np.ndarray):
     y0, y1 = int(ys.min()), int(ys.max()) + 1
     x0, x1 = int(xs.min()), int(xs.max()) + 1
     crop = Image.fromarray(rgba[y0:y1, x0:x1], mode="RGBA")
-    psd.append(PixelLayer.frompil(crop, psd, name, top=y0, left=x0))
+    layer = PixelLayer.frompil(crop, psd, name, top=y0, left=x0)
+    if layer.has_mask():
+        layer.remove_mask()  # The RGBA channel already contains the keyed alpha.
 
 
 def main():

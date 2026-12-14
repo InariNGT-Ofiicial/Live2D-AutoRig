@@ -6,6 +6,7 @@ import unittest
 
 import numpy as np
 from PIL import Image
+from psd_tools import PSDImage
 
 from layer_fit import LayerFit
 from planned_layers import assemble, make_jobs
@@ -13,6 +14,22 @@ from qa import run_qa_gate
 
 
 class LayerFitTests(unittest.TestCase):
+    def test_psd_applies_partial_alpha_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            (work / "parts").mkdir()
+            tile = Image.new("RGBA", (48, 32), (16, 48, 104, 128))
+            tile.paste((16, 48, 104, 64), (0, 0, 16, 32))
+            tile.paste((16, 48, 104, 255), (32, 0, 48, 32))
+            tile.save(work / "portrait.png")
+            tile.save(work / "parts/veil.png")
+            job = dict(name="veil", output="veil.png", size=tile.size, offset=(0, 0), rect=(0, 0, *tile.size))
+            path = assemble({"layers": [{"name": "veil"}]}, work, [job], work / "layers")
+            saved = PSDImage.open(path)[0].composite()
+            self.assertEqual(saved.getchannel("A").tobytes(), tile.getchannel("A").tobytes())
+            report = run_qa_gate(path, work / "qa", work / "portrait.png")
+            self.assertEqual(report["diff_metrics"]["global_mae"], 0)
+
     def test_restore_keeps_hidden_paint_edges_and_alternate_pose(self):
         portrait = Image.new("RGBA", (30, 25), (115, 105, 108, 255))
         fit = LayerFit(portrait)

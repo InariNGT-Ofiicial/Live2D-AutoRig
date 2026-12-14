@@ -383,8 +383,8 @@ def main(argv=None):
         x0, y0, x1, y1 = bbox
         cropped = im.crop(bbox)
         pl = PixelLayer.frompil(cropped, psd, name, top=y0, left=x0, compression=Compression.RLE)
-        pl.name = name
-        psd.append(pl)
+        if pl.has_mask():
+            pl.remove_mask()  # The RGBA channel already contains the feathered alpha.
         parts_meta[name] = {
             "tag": name,
             "xyxy": [int(x0), int(y0), int(x1), int(y1)],

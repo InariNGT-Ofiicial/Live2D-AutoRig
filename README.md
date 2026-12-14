@@ -191,6 +191,8 @@ Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 
 检查 `layers/rest.png`、`layers/portrait.psd` 和 `layers/portrait.psd.json`。信息文件的 `rig_plan` 保存逐层绑定方案，从 PSD 继续时仍会执行。完整导出后，`summary.json` 的 `diagnostics` 记录实际挂接、局部加密和物理设置。
 
+组装透明部件时，PSD 图层只应用一次 Alpha。若旧工程中的发丝或薄纱比 `layers/rest.png` 更淡，可复用原始透明分件在新目录重新组装。已有的手绘蒙版请保留。
+
 ## 直接建模
 
 [准备环境](#准备环境)后，将分层文件 `avatar.psd` 和图层信息文件 `avatar.psd.json` 放入 `inputs/`。手里只有部件图时，先跳到[部件组装](#部件组装)。

@@ -76,7 +76,11 @@ def assemble(spec, work, jobs, folder):
         placed.append((item, tile, left, top, visible))
     for idx, (item, tile, left, top, visible) in enumerate(reversed(placed)):
         name = item["name"]
-        doc.append(PixelLayer.frompil(tile, doc, name, left=left, top=top, compression=Compression.RLE))
+        # frompil inserts the layer. In psd-tools 1.14.2 it also copies the
+        # RGBA transparency channel into a mask, which would square the alpha.
+        layer = PixelLayer.frompil(tile, doc, name, left=left, top=top, compression=Compression.RLE)
+        if layer.has_mask():
+            layer.remove_mask()
         if visible:
             rest.alpha_composite(tile, (left, top))
         parts[name] = {"tag": name, "xyxy": [left, top, left + tile.width, top + tile.height],
