@@ -1,6 +1,6 @@
 # 从原画到封板的 Live2D 制作工作流
 
-[返回首页](../README.md) · [几何工具与实验记录](rig-lab.md) · [同动作压力测试](research.md) · [随仓 Skill](../.agents/skills/nb3-cubism-pipeline/SKILL.md)
+[返回首页](../README.md) · [旗舰项目图解](showcase.md) · [几何工具与实验记录](rig-lab.md) · [同动作压力测试](research.md) · [随仓 Skill](../.agents/skills/nb3-cubism-pipeline/SKILL.md)
 
 先写下希望观众看见的动作。例如“轻轻转头时发根留在发带里，发梢晚一点追上来，停住后不漂”。这句话决定了需要拆哪些部件、拍哪组对照和该回退到哪里。下面的制作经验来自全身表演、单图交互、原生模型和直播适配。每条路线单独验收。
 

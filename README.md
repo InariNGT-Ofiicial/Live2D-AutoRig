@@ -2,6 +2,17 @@
 
 **这里记录了我们制作 Live2D 模型的工作流，供你参考。** 你可以按需复用其中的程序，[从单张立绘开始拆层](#从定妆图开始)、[用已有的分层 PSD 做绑定](#直接建模)，或[给现有模型做动作测试](docs/research.md)。
 
+**[旗舰项目 · 拉菲](docs/showcase.md)**　[月航](docs/showcase.md#月航)　[白兔迎春](docs/showcase.md#白兔迎春)　[悬浮值班](docs/showcase.md#悬浮值班)
+
+<table>
+<tr>
+<td width="43%" align="center"><a href="docs/showcase.md#月航"><img src="docs/showcase/moon-full.png" width="100%" alt="月航 L04 全身模型，双马尾和袖口自然垂下"></a></td>
+<td width="57%" align="center"><a href="docs/showcase.md#白兔迎春"><img src="docs/showcase/spring.jpg" width="100%" alt="白兔迎春 C10，拉菲坐在水榭旁的梅树上"></a><br><a href="docs/showcase.md#悬浮值班"><img src="docs/showcase/orbit-native.png" width="100%" alt="悬浮值班 A06，原生播放器中的展翼动作"></a></td>
+</tr>
+</table>
+
+点击画面查看发梢同帧对照、离座落地连续帧和下颌修边前后。三组示例均为《碧蓝航线》角色的非官方二次创作，包含人工精修和项目专用实现。
+
 > [!IMPORTANT]
 > **从选原画到调动作，每一步都需要创作者的审美判断。** 从单张立绘起步时，请为补画和调参留出时间。建议把首次导出当作试模，对照原画反复微调，直到角色动起来也能保留原来的神态。
 >
