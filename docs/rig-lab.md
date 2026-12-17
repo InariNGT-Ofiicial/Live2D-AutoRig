@@ -1,4 +1,4 @@
-# 可配置的形变、接触与回归实验
+# 可配置的分件采样、运动与回归实验
 
 [制作工作流](workflow.md) · [源代码](../rig_lab/) · [合成配置](../examples/research/) · [已有模型的回放](research.md)
 
@@ -6,6 +6,8 @@
 
 ```powershell
 $py = ".\.venv\Scripts\python.exe"
+& $py -m rig_lab sampling examples/research/sampling.json --out build/budget
+& $py -m rig_lab transfer examples/research/transfer.json --out build/transfer
 & $py -m rig_lab pitch examples/research/pitch.json --out build/pitch
 & $py -m rig_lab bend examples/research/bend.json --out build/bend
 & $py -m rig_lab contact examples/research/contact.json --out build/contact
@@ -13,6 +15,11 @@ $py = ".\.venv\Scripts\python.exe"
 ```
 
 每条命令需要一个新目录，结果文件与子命令同名。先用合成数据理解字段，再复制 JSON 并换成自己的值。计算使用左上原点、向右和向下为正的坐标系。`pitch` 与 `contact` 输出供绑定或播放器使用的数据，不会自动写进 MOC3。
+
+## 分件采样与多姿态移植
+
+- [拆件补画与 8K 回拼](detail-assembly.md)用 `sampling` 比较各档画幅的逐件像素预算，可另填高光、睫毛等局部实测尺寸。有原始回件时，加 `--tiles` 直接输出去补边的目标尺寸裁片。
+- [从 THA4 学习俯仰](tha4.md)用 `transfer` 读取配准后的正向网格和原模型顶点轨迹，逐横转位置拟合纵向增量。合成样例无需教师模型。下面的 `pitch` 适合只提供一个姿态的对应点。
 
 ## 拟合俯仰差值
 

@@ -1,0 +1,15 @@
+{
+  "source_size": [1024, 2048],
+  "long_edges": [4096, 8192],
+  "jobs": [
+    {"name": "eye", "rect": [410, 310, 530, 390], "offset": [0, 20], "size": [120, 120], "raw_size": [720, 720]},
+    {"name": "coat", "rect": [208, 720, 816, 1488], "offset": [80, 0], "size": [768, 768], "raw_size": [1536, 1536]}
+  ],
+  "features": {
+    "eye": {
+      "iris": {"source": [28, 22], "raw": [168, 132]},
+      "highlight": {"source": [3, 2], "raw": [10, 6]},
+      "lash": {"source": [12, 4]}
+    }
+  }
+}

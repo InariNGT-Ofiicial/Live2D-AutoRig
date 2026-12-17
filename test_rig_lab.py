@@ -8,7 +8,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
-from rig_lab import coverage, fit, review, strand
+from rig_lab import coverage, fit, review, sampling, strand, transfer
 
 
 EXAMPLES = Path(__file__).parent / "examples" / "research"
@@ -19,6 +19,62 @@ def example(name):
 
 
 class LocalGeometry(unittest.TestCase):
+    def test_feature_shortfall_inside_sufficient_crop(self):
+        result = sampling.sampling(example("sampling"), EXAMPLES)
+        small, large = result["canvases"]
+        self.assertEqual(small["needs_enlargement"], [])
+        self.assertEqual(large["needs_enlargement"], ["coat"])
+        eye = large["layers"]["eye"]
+        self.assertEqual(eye["available"], [720, 480])
+        self.assertEqual(eye["ratio"], 1.5)
+        self.assertEqual(eye["features"]["highlight"]["ratio"], .75)
+        self.assertIsNone(eye["features"]["lash"]["upscaled"])
+
+    def test_raw_unpadding_and_shared_boundary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pixels = np.arange(8 * 8 * 4, dtype=np.uint8).reshape(8, 8, 4)
+            raw = Image.fromarray(pixels)
+            raw.save(root / "raw.png")
+            jobs = [dict(name=str(i), rect=[i, 0, i + 2, 4], size=[4, 4],
+                         offset=[1, 0], output="raw.png") for i in (0, 2)]
+            (root / "requests.json").write_text(json.dumps(jobs), encoding="utf-8")
+            cfg = dict(source_size=[4, 4], long_edges=[7, 8], jobs="requests.json", parts=".")
+            small, large = sampling.sampling(cfg, root, root / "out")["canvases"]
+            left, right = small["layers"].values()
+            self.assertEqual(left["rect"][2], right["rect"][0])
+            self.assertEqual(left["target"][0] + right["target"][0], 7)
+            with Image.open(root / "out" / large["layers"]["0"]["tile"]) as tile:
+                np.testing.assert_array_equal(tile, pixels[:, 2:6])
+            jobs[0]["offset"][0] = 3
+            with self.assertRaisesRegex(ValueError, "offset"):
+                sampling.sampling({**cfg, "jobs": jobs}, root)
+
+    def test_transfer_reversed_yaw_and_intermediate_pitch(self):
+        cfg = example("transfer")
+        report = transfer.transfer(cfg, EXAMPLES)
+        self.assertEqual(len(report["poses"]), 15)
+        for row in report["poses"]:
+            expected = -row["pitch"] * (1 + row["yaw"] / 10)
+            np.testing.assert_allclose(row["dy"], expected, atol=1e-11)
+            if row["pitch"] == 0:
+                np.testing.assert_array_equal(row["dy"], np.zeros((2, 2)))
+
+    def test_registered_grid_and_npz(self):
+        cfg = example("transfer")
+        ref, base = cfg["reference"], cfg["base"]
+        with tempfile.TemporaryDirectory() as tmp:
+            np.savez(Path(tmp) / "data.npz", grid=ref["rest"], keys=ref["poses"], mesh=base["poses"])
+            ref.update(file="data.npz", rest="grid", poses="keys")
+            base.update(file="data.npz", poses="mesh")
+            self.assertEqual(transfer.transfer(cfg, tmp), transfer.transfer(example("transfer"), EXAMPLES))
+            base["pitch"][-1] = 25
+            with self.assertRaises(ValueError):
+                transfer.transfer(cfg, tmp)
+            base["pitch"][2] = 1
+            with self.assertRaisesRegex(ValueError, "zero"):
+                transfer.transfer(cfg, tmp)
+
     def test_rest_and_same_yaw_cancel(self):
         cfg = example("pitch")
         for row in cfg["samples"]:

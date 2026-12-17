@@ -1,4 +1,4 @@
-"""Run an opt-in geometry experiment with a fresh output directory."""
+"""Run an offline part or motion experiment with a fresh output directory."""
 import argparse
 import json
 from pathlib import Path
@@ -8,14 +8,17 @@ from . import fit, strand
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("task", choices=("bend", "contact", "pitch", "coverage", "review"))
+    ap.add_argument("task", choices=("sampling", "transfer", "bend", "contact", "pitch", "coverage", "review"))
     ap.add_argument("config", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--project", type=Path, help="bend: use an unkeyed mesh in a PSD2Live project")
     ap.add_argument("--model", type=Path, help="coverage: read UVs from an exported model3.json")
     ap.add_argument("--vendor", type=Path, help="Same Web libraries as preview.py")
     ap.add_argument("--chrome", type=Path)
+    ap.add_argument("--tiles", action="store_true", help="sampling: write unpadded target-size RGBA parts")
     args = ap.parse_args()
+    if args.tiles and args.task != "sampling":
+        ap.error("--tiles is only valid for sampling")
     if args.project and args.task != "bend":
         ap.error("--project is only valid for bend")
     if (args.model or args.vendor or args.chrome) and not (
@@ -25,7 +28,15 @@ def main():
         config = json.loads(args.config.read_text("utf-8-sig"))
         if args.out.exists():
             ap.error("Use a new --out directory")
-        if args.task == "bend":
+        if args.task == "sampling":
+            from .sampling import sampling
+            if args.tiles:
+                args.out.mkdir(parents=True)
+            result = sampling(config, args.config.parent, args.out if args.tiles else None)
+        elif args.task == "transfer":
+            from .transfer import transfer
+            result = transfer(config, args.config.parent)
+        elif args.task == "bend":
             if args.project:
                 args.out.mkdir(parents=True)
                 result = strand.patch_project(args.project, config, args.out)
