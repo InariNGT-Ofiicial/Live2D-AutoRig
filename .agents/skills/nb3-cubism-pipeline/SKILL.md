@@ -4,7 +4,8 @@ description: >-
   Use Live2D AutoRig to plan character-specific layers from a portrait and motion brief,
   prepare Nano Banana 3 transparent parts, validate a layered PSD, choose planar, cylindrical,
   parallax, spherical XY or grid-based head motion, or inspect a PSD2Live Cubism export. 适用于定妆图拆层、
-  分层 PSD 建模、网格与物理绑定、九向转头、甩发物理、口型和同动作压力测试。
+  分层 PSD 建模、网格与物理绑定、九向转头、甩发物理、口型、接地与 UV 漏盖检查、
+  同动作压力测试和 Live2D 版本迭代与封板。
 ---
 
 # NB3 → PSD2Live → Cubism
@@ -13,7 +14,11 @@ Run commands from the repository root containing `autorig.py`, `planner.py` and 
 
 Start from the most complete input available. For an existing PSD with its matching `.psd.json` sidecar, begin at the PSD check in stage 2. For an existing runtime, go to stage 5. Use fresh build directories for revisions and keep original parts intact.
 
+For production planning, iterative reviews or a release, follow the [artwork-to-delivery workflow](../../../docs/workflow.md). Identify the target first. A live portrait, a full-body performance, a browser interaction and a standalone runtime require different evidence. If the user asks only for a plan, outline the test and stop before generating assets or running it.
+
 ## 1. Plan the portrait and separate the layers
+
+Review new artwork as a standalone illustration before preparing crops. Record which version and use the artist selected. Keep originals and denoised variants separate. A choice of face or clothing covers only that aspect. For a new revision freeze one baseline, pilot the most difficult overlap on one side, then expand after checking its reconstruction and motion.
 
 Use a neutral front view as the common reference. This project uses ImageGen 2.6 for the portrait and Nano Banana 3 (NB3) to isolate parts and paint hidden continuations. A video reference can inform timing. Portrait and video generation are outside these commands.
 
@@ -50,6 +55,8 @@ Resolve failed checks before export. For a revised plan in a fresh output direct
 
 ## 3. Choose a head motion method
 
+Compare the approved portrait, the neutral reconstruction and the intended viewing size before tuning motion. For turns, lock the framing, expression and input angles. Evaluate identity and line quality before comparing movement. If yaw already works, use the [vertical residual fit](../../../docs/rig-lab.md#拟合俯仰差值) separately at each yaw. Check subtle turns and oblique extremes, including chin clearance.
+
 Choose from the requested movements and [available evidence](../../../README.md#选择头部动作). For a front-facing blink, gaze, mouth or tilt check, use `--head-mode planar`. For a horizontal turn with changing eye widths, use `--head-mode cylindrical-x`. For yaw and pitch without a grid, use `--head-mode parallax`. For a joint yaw/pitch grid with adaptive eyelids and gravity along vertical locks, use `--head-mode spherical-xy`. All three turn modes require a named `face` layer. For these four modes skip grid fitting and **replace** the entire `--flow build/flow/flow.json` pair in stage 4 with the chosen option. Omit both options for the default editor rig. Give each comparison its own output directory.
 
 For a matching square PSD and nine-pose reference, use a square grid with the neutral view in the middle, X from −30 to +30 across columns, Y from +30 to −30 down rows. Lock the shoulders, framing and scale. Use a clean white background without labels or borders. Set `--size` to the actual square PSD side in pixels.
@@ -70,6 +77,8 @@ Check `summary.json` for `diagnostics.head_mode`, applied mesh, parent, physics 
 
 ## 5. Verify the rendered motion
 
+For local faults choose the matching [geometry experiment](../../../docs/rig-lab.md). Use `bend` on an unkeyed child mesh to isolate tip motion, `contact` for projected support outlines and `coverage` for a new cutout against an old and a revised mesh. Replace fixture names, units, atlas origins and driver IDs in a copy of the JSON. Read the exported vertices back and verify visible pixels in the actual viewer.
+
 With the [preview dependencies](../../../README.md#验证) available, run the following command and inspect the generated plates in `build/rig/preview/`.
 
 ```powershell
@@ -81,3 +90,9 @@ Check the eyes, speaking mouth, hair roots, jawline, tilted hair and any optiona
 ## 6. Repeat a stress test
 
 Use the [replay and tuning guide](../../../docs/research.md) for the continuous 28-second blink, turn, hair whip and speech test. Run `stress.py` with the model and local Web libraries. Record a baseline before tuning, keep the same audio and seam definitions, and use `compare_stress.py` to locate added or cleared warnings. Review the actual frames around hard stops. Report missing measurements separately from clean ones. Only apply `detail_layers.py` to dedicated, separated overlays and `hair_physics.py` to compatible 60 Hz chains in a dedicated runtime directory. Keep the source project and approved runtime unchanged.
+
+## 7. Iterate and hand off
+
+Change one main variable per iteration. Use the [review manifest](../../../docs/rig-lab.md#核对两版输入与产物) to identify drift in controls. Compare synchronized normal-speed and slow playback. Record a concrete frame, the issue, the selected scope and what to retain or revert. Keep the protected baseline until a reviewer selects its replacement. Never infer visual acceptance from a file hash.
+
+For passive motion, exclude the destination channels from recorded inputs. Distinguish authored clips, recorded tracking replay, host playback and a live camera test. Load the native package separately from the browser scene and list any viewer-only effects. Keep editable sources, test inputs, runtime, host configuration and rollback instructions distinct. Restore the archive to an empty directory before reporting it as recoverable.

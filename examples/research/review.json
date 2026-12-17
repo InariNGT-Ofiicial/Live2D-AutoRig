@@ -1,0 +1,27 @@
+{
+  "question": "翼片加上局部弯曲后，根部是否仍贴合，末端能否在急停后自然回正？",
+  "labels": ["原始绑定", "局部弯曲"],
+  "pairs": {
+    "texture": {
+      "expect": "fixed",
+      "files": ["export/runtime_4k/portrait.4096/texture_00.png", "bend/runtime/portrait.4096/texture_00.png"]
+    },
+    "motion": {
+      "expect": "fixed",
+      "files": ["export/runtime_4k/portrait.shake.motion3.json", "bend/runtime/portrait.shake.motion3.json"]
+    },
+    "runtime": {
+      "expect": "changed",
+      "files": ["export/runtime_4k/portrait.moc3", "bend/runtime/portrait.moc3"]
+    },
+    "physics": {
+      "expect": "changed",
+      "files": ["export/runtime_4k/portrait.physics3.json", "bend/runtime/portrait.physics3.json"]
+    }
+  },
+  "review": [
+    "原速看急停后的滞后和回正，标出最不自然的一帧",
+    "锁定输入和镜头，在转折帧比较翼片根部与相邻部件的接缝",
+    "将新增轴归零后，检查未改部件在中性位与左右极位的变化"
+  ]
+}
