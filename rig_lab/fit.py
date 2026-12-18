@@ -10,8 +10,8 @@ def points(values, width, name):
     return a
 
 
-def pitch(config):
-    """Vertical residual relative to two neutral-pitch poses at the SAME yaw."""
+def grid_basis(config, vertices):
+    """Bilinear interpolation weights at the current mesh positions."""
     left, top, width, height = config["bounds"]
     rows, cols = config["cells"]
     stiffness = config["smooth"]
@@ -19,16 +19,22 @@ def pitch(config):
             or min(width, height, stiffness) <= 0 or min(rows, cols) < 1
             or not all(type(n) is int for n in (rows, cols))):
         raise ValueError("Expected positive bounds, integer grid dimensions and positive smoothness")
-    samples = points(config["samples"], 7, "pitch samples")
-    x, y, base0, base, ref0, ref, weight = samples.T
+    x, y = vertices.T
     u, v = (x - left) / width, (y - top) / height
-    if np.any(weight <= 0) or min(u.min(), v.min()) < 0 or max(u.max(), v.max()) > 1:
-        raise ValueError("Check landmark bounds and positive weights")
+    if min(u.min(), v.min()) < 0 or max(u.max(), v.max()) > 1:
+        raise ValueError("Check landmark bounds")
     # Each observation affects the four surrounding controls.
     wx = np.maximum(0, 1 - np.abs(u[:, None] * cols - np.arange(cols + 1)))
     wy = np.maximum(0, 1 - np.abs(v[:, None] * rows - np.arange(rows + 1)))
-    basis = (wy[:, :, None] * wx[:, None, :]).reshape(len(x), -1)
-    residual = (ref - ref0) - (base - base0)
+    return (wy[:, :, None] * wx[:, None, :]).reshape(len(x), -1)
+
+
+def fit_grid(config, vertices, residual, weight):
+    """Fit one or more displacement components with a common smoothness penalty."""
+    if not np.isfinite(weight).all() or np.any(weight <= 0):
+        raise ValueError("Expected finite positive weights")
+    rows, cols = config["cells"]
+    basis = grid_basis(config, vertices)
     eye = np.eye(basis.shape[1]).reshape(rows + 1, cols + 1, -1)
     penalty = np.zeros((basis.shape[1], basis.shape[1]))
     for axis in (0, 1):
@@ -36,9 +42,17 @@ def pitch(config):
             d = np.diff(eye, n=order, axis=axis).reshape(-1, basis.shape[1])
             penalty += scale * d.T @ d
     weighted = basis.T * (weight / weight.mean())
-    dy = np.linalg.solve(weighted @ basis + stiffness * penalty, weighted @ residual)
-    error = residual - basis @ dy
-    return {"dy": dy.reshape(rows + 1, cols + 1).tolist(),
+    controls = np.linalg.solve(weighted @ basis + config["smooth"] * penalty, weighted @ residual)
+    return controls.reshape(rows + 1, cols + 1, *residual.shape[1:]), residual - basis @ controls
+
+
+def pitch(config):
+    """Vertical residual relative to two neutral-pitch poses at the SAME yaw."""
+    samples = points(config["samples"], 7, "pitch samples")
+    _, _, base0, base, ref0, ref, weight = samples.T
+    residual = (ref - ref0) - (base - base0)
+    dy, error = fit_grid(config, samples[:, :2], residual, weight)
+    return {"dy": dy.tolist(),
             "before_rms": float(np.sqrt(np.mean(residual ** 2))),
             "after_rms": float(np.sqrt(np.mean(error ** 2)))}
 

@@ -8,6 +8,7 @@
 $py = ".\.venv\Scripts\python.exe"
 & $py -m rig_lab sampling examples/research/sampling.json --out build/budget
 & $py -m rig_lab transfer examples/research/transfer.json --out build/transfer
+& $py -m rig_lab transfer examples/research/transfer-xy.json --out build/transfer-xy
 & $py -m rig_lab pitch examples/research/pitch.json --out build/pitch
 & $py -m rig_lab bend examples/research/bend.json --out build/bend
 & $py -m rig_lab contact examples/research/contact.json --out build/contact
@@ -19,7 +20,8 @@ $py = ".\.venv\Scripts\python.exe"
 ## 分件采样与多姿态移植
 
 - [拆件补画与 8K 回拼](detail-assembly.md)用 `sampling` 比较各档画幅的逐件像素预算，可另填高光、睫毛等局部实测尺寸。有原始回件时，加 `--tiles` 直接输出去补边的目标尺寸裁片。
-- [从 THA4 学习俯仰](tha4.md)用 `transfer` 读取配准后的正向网格和原模型顶点轨迹，逐横转位置拟合纵向增量。合成样例无需教师模型。下面的 `pitch` 适合只提供一个姿态的对应点。
+- [THA4 双轴蒸馏](tha4.md)用 `transfer` 读取配准后的正向网格和原模型顶点轨迹。[双轴样例](../examples/research/transfer-xy.json)指定 `"mode": "xy"`，同时拟合横转、俯仰和斜向姿态，输出水平、纵向两组增量。打开 `build/transfer-xy/transfer.json` 的 `validation` 可以比较三种方案在留出姿态上的误差。
+- 已有满意的横转时，沿用[只移植俯仰的样例](../examples/research/transfer.json)。省略 `mode` 时会按横转位置分别拟合纵向增量。只有一个姿态的手标点时，可用下面的 `pitch`。
 
 ## 拟合俯仰差值
 

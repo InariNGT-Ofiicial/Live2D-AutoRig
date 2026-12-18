@@ -78,6 +78,44 @@ class LocalGeometry(unittest.TestCase):
             if row["pitch"] == 0:
                 np.testing.assert_array_equal(row["dy"], np.zeros((2, 2)))
 
+    def test_joint_transfer_uses_frontal_origin_and_preserves_mixed_motion(self):
+        cfg = example("transfer-xy")
+        report = transfer.transfer(cfg, EXAMPLES)
+        poses = {(p["yaw"], p["pitch"]): p for p in report["poses"]}
+        self.assertEqual(len(poses), 9)
+        for key in ("dx", "dy"):
+            np.testing.assert_array_equal(poses[0, 0][key], np.zeros((2, 2)))
+        self.assertGreater(np.min(poses[20, 0]["dx"]), 2)
+        self.assertLess(poses[20, 0]["dy"][0][0], 0)
+        check = report["validation"]
+        self.assertEqual(check["held_out"], 16)
+        self.assertAlmostEqual(check["coupled"]["shape_rms"], .167798, places=5)
+        self.assertGreater(check["independent"]["shape_rms"], 1)
+        self.assertGreater(check["pitch_only"]["shape_rms"], 1)
+
+        # Perturb only a held-out reference pose. Controls must not learn from it.
+        cfg["reference"]["poses"][1][1][0][0][0] += 40
+        changed = transfer.transfer(cfg, EXAMPLES)
+        self.assertEqual(report["poses"], changed["poses"])
+        self.assertGreater(changed["validation"]["coupled"]["shape_rms"], 1)
+
+    def test_xy_offsets_cancel_and_validation_requires_sampled_angles(self):
+        cfg = example("transfer")
+        cfg["mode"] = "xy"
+        cfg["fit"] = {"yaw": [-10, 0, 10], "pitch": [-10, 0, 10]}
+        with self.assertRaisesRegex(ValueError, "reference keys"):
+            transfer.transfer(cfg, EXAMPLES)
+        del cfg["fit"]
+        # A static registration offset must not turn into a motion correction.
+        ref = cfg["reference"]
+        ref["poses"] = np.asarray(ref["poses"]) + [12, -6]
+        result = transfer.transfer(cfg, EXAMPLES)
+        self.assertNotIn("validation", result)
+        for p in result["poses"]:
+            np.testing.assert_allclose(p["dx"], 0, atol=1e-10)
+            expected = p["yaw"] / 2 - p["pitch"] * (1 + p["yaw"] / 10)
+            np.testing.assert_allclose(p["dy"], expected, atol=1e-10)
+
     def test_registered_grid_and_npz(self):
         cfg = example("transfer")
         ref, base = cfg["reference"], cfg["base"]

@@ -5,7 +5,7 @@ description: >-
   prepare Nano Banana 3 transparent parts, validate a layered PSD, choose planar, cylindrical,
   parallax, spherical XY or grid-based head motion, or inspect a PSD2Live Cubism export. 适用于定妆图拆层、
   分层 PSD 建模、网格与物理绑定、九向转头、甩发物理、口型、接地与 UV 漏盖检查、
-  拆件补画与 8K 精细化、THA4 俯仰学习、同动作压力测试和 Live2D 版本迭代与封板。
+  拆件补画与 8K 精细化、THA4 双轴转头与俯仰移植、同动作压力测试和 Live2D 版本迭代与封板。
 ---
 
 # NB3 → PSD2Live → Cubism
@@ -26,7 +26,7 @@ Inspect the image and the requested motions. Decide which parts must move indepe
 
 For high-resolution work, follow [detail painting and 8K assembly](../../../docs/detail-assembly.md). Budget pixels per visible feature and separate new brushwork from painted continuations. Run `python -m rig_lab sampling` with the appropriate config and a new output directory. Keep raw returns. With `--tiles`, place the resulting tiles at their reported target rectangles in a separate layered document. Check a same-size whole-image enlargement, the reconstructed face and the exported atlas.
 
-For motion reference, follow the [THA4 study](../../../docs/tha4.md). Compare fixed-input renders and matched nose travel. Use `python -m rig_lab transfer` on registered forward grids and tracked mesh points. Subtract neutral pitch at each yaw. Confirm that the zero-pitch correction vanishes, then check near-neutral response, diagonal chin clearance, expression controls and dynamics in the exported model.
+For motion reference, follow the [THA4 study](../../../docs/tha4.md). Compare fixed-input renders and matched nose travel. Use `python -m rig_lab transfer` on registered forward grids and tracked mesh points. To preserve yaw, use the default pitch mode and check zero correction at every level turn. For joint yaw and pitch, use [the xy example](../../../examples/research/transfer-xy.json), check zero correction at the frontal pose and compare held-out poses. Verify near-neutral response, diagonal chin clearance, expression controls and dynamics on an exported copy.
 
 ```powershell
 $goal = "Blink, speak and turn the head. Keep rigid ornaments attached."

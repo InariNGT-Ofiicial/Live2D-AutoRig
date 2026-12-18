@@ -48,7 +48,7 @@
 
 调动作先从头部开始，观众的视线大多停留在脸上。排查头部表情和转头时的局部自由度，至少把闭口与微开两种状态看全，并在不同转头角度下逐一核对变形是否自然。
 
-比较两版的转头透视时，先用同一组输入，再对齐鼻尖移动的距离。有些修改看起来幅度更明显，实际上只是位移变大，放在同等鼻尖位移下看，才能分辨出哪些运动值得保留、哪些多余拉扯应该收住。具体例子见[从 THA4 学习俯仰](tha4.md)。
+比较两版的转头透视时，先用同一组输入，再对齐鼻尖移动的距离。观察远眼变窄多少、脸颊与下巴是否一起转动，再试一次边转头边低头。横转已满意时可以单独补俯仰，斜向姿态需要联动时可以尝试 [THA4 双轴蒸馏](tha4.md)。
 
 物理检查最容易被残留惯性干扰。每次回放之前，先留出物理预热阶段让模型落稳。需要反复回放同一段测试动作时，必须清除上一轮留下的物理状态再开始。
 
@@ -82,11 +82,11 @@
 
 执行前先按[环境说明](../README.md#准备环境)配好 Python，在仓库根目录运行命令，并且每次都换一个新的输出目录，避免覆盖旧数据。
 
-刚上手时，可以先跑下面两条纯合成示例，不需要准备任何外部模型资源，第一条检查分件像素是否足够，第二条拟合不同角度下的俯仰差值。
+下面两条命令沿用准备环境时的 `$py`，只用合成数据。第一条检查分件像素是否足够，第二条比较三种转头拟合方法。要保留现有横转，可改用 [Rig Lab 的俯仰样例](rig-lab.md#分件采样与多姿态移植)。
 
 ```powershell
-python -m rig_lab sampling examples/research/sampling.json --out build/budget
-python -m rig_lab transfer examples/research/transfer.json --out build/transfer
+& $py -m rig_lab sampling examples/research/sampling.json --out build/budget
+& $py -m rig_lab transfer examples/research/transfer-xy.json --out build/transfer-xy
 ```
 
 ### 核对两版文件
