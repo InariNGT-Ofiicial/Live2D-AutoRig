@@ -1,5 +1,7 @@
 # NB3 native RGBA and coordinate lock
 
+For a [dynamic illustration](../../../../docs/supervision.md#动态画), use the same crop and alignment rules. The fixed, full-canvas `background` may be opaque RGBA. Give moving scene layers a `motion` object in place of the character rig fields below. For both routes, inspect the actual parts at `--stop-after review` before assembly. A `--focus` rectangle refers to the full canvas. A repair box refers to the entire padded return, including its transparent margins. Both use 0..1000 from the top left.
+
 ## Preserve the supplied frame
 
 An isolated part can drift toward the centre if the prompt only describes its appearance. Solid white or green output can also introduce a matte fringe, especially after JPEG chroma subsampling. Ask for a real alpha channel. The [request builder](../../../../planned_layers.py) already requests transparent PNG and locked placement. Use the two blocks below for manual requests or to clarify a difficult layer.

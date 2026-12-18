@@ -1,6 +1,13 @@
 # Live2D AutoRig
 
-Live2D AutoRig 收录了我们制作模型用到的 Python 工具和 Live2D 建模笔记。
+这里整理了我们做 Live2D 的工作流和可单独使用的 Python 工具。先看成品要让观众看到什么，再决定一张图该怎么拆。
+
+| 你想做的作品 | 拆件从哪里开始 | 交付与验收 |
+| --- | --- | --- |
+| [**Live2D 动态画**](docs/supervision.md#动态画) · `--route illustration` | 保住原画的构图、视角和姿势。灯穗摆开会露出什么，就先补齐那一小片背景 | 分层 PSD、六秒循环预览，可选原生模型和循环动作。看挂点、露底和首尾衔接 |
+| [**Live2D 角色模型**](docs/supervision.md#角色模型) · `--route character` | 从常用机位和动作范围出发，拆开眼口、头颈、发束和衣装，让它们能独立受控 | 可编辑工程与 Cubism 运行包。试眨眼、说话、转头、物理回摆和复位 |
+
+**两条路线都在拆出粗图后再审一次。** 比如肩线上多了一根刺，先把肩膀、头发、肩带逐层放到深浅两种底色上看。残线如果跟着马尾走，就只修马尾。视觉 LLM 对照原画、分件和回拼图标出可疑位置，创作者看过局部修前修后与整张画，再决定用哪一版。[查看粗图监制、局部精修和两条路线的命令](docs/supervision.md)
 
 一张全身立绘里，眼睛往往只占很小一块。我们做 [**8K 分件精绘**](#8k-分件精绘)时，会借拆件的机会给眼睛、发束和领口分别画特写，再按原来的比例拼回全身。
 
@@ -49,7 +56,7 @@ Live2D AutoRig 收录了我们制作模型用到的 Python 工具和 Live2D 建�
 
 ## 从哪里入手
 
-手头只有角色立绘与动作意图时，可以[从定妆图开始](#从定妆图开始)。多模态模型会先按动作需求规划部件、遮挡关系、层序、支点和物理参数，再由 Nano Banana 3 拆出透明部件，补画被遮挡的部分。对齐、按需恢复色彩并拼成 PSD 后，交给 PSD2Live 绑定并导出 Cubism 运行包。
+手头只有一张原画，可以先走[动态画](docs/supervision.md#动态画)或[角色模型](#从定妆图开始)。拆件前让视觉模型看原画、规划遮挡与活动范围。拆件后再让它看实际回件，找出补画、轮廓与重叠处的问题。
 
 调用在线模型规划或拆件可能产生费用。正式拆件前可以[先核对方案与预计请求数](#先看方案再拆层)。
 
@@ -67,7 +74,7 @@ Live2D AutoRig 收录了我们制作模型用到的 Python 工具和 Live2D 建�
 
 ## 建模工作流
 
-给出定妆图和希望角色完成的动作，多模态 LLM 会看图规划拆层、挂接、网格与摆动。`autorig.py` 按方案调用 Nano Banana 3 分件，组装 PSD，再用 PSD2Live 绑定并导出运行包。**每个角色单独规划，图层数量由画面和动作需求决定。** 已有方案、部件或分层 PSD 时可以从对应步骤继续。
+下面以角色模型为例。**每个角色单独规划，图层数量由画面和动作需求决定。** 已有方案、部件或分层 PSD 时可以从对应步骤继续。
 
 **为什么用 ImageGen 2.6 定妆，再用 Nano Banana 3 拆层？**
 
@@ -81,7 +88,8 @@ Live2D AutoRig 收录了我们制作模型用到的 Python 工具和 Live2D 建�
 | --- | --- | --- |
 | 定妆 | **创作者与 ImageGen 2.6** | 确定角色的脸型、五官、发型和服饰，选定一张正面、中性表情的立绘。 |
 | 看图规划 | **通用多模态 LLM** | 结合构图、遮挡和 `--intent` 中的动作目标，决定哪些部分合并、哪些独立运动，逐层给出裁切范围、前后顺序、补画要求和理由。见[规划协议](planner.py)。 |
-| 拆层 | **Nano Banana 3（NB3）** | [拆层脚本](nb3.py)按计划逐层发送裁切图和提示词。[组装脚本](planned_layers.py)去除补边，将透明 PNG 放回原图坐标，保留原画布尺寸。 |
+| 粗拆 | **Nano Banana 3（NB3）或手绘** | [拆层脚本](nb3.py)按计划准备裁切图和提示词。保留每层原始回件。 |
+| 监制与精修 | **视觉 LLM、修图者和创作者** | [逐层审图](docs/supervision.md#粗图监制)，标明保留、局部修补或转人工。复看同一区域的修前修后，人工选定后再[组装](planned_layers.py)。 |
 | 对齐与原色回填 | **LLM 选择策略，本地执行** | 每层可单独选择保留、纠偏、回填或两者都做。[对齐脚本](layer_fit.py)先处理前景，保护下面被遮挡的补画。 |
 | 绑骨与网格 | **通用多模态 LLM 与 PSD2Live** | LLM 在方案中指定父级、网格密度、摆动类型、轴心和角度。[执行器](rig_plan.py)结合透明像素的实际边界计算关节位置，[AutoRig](autorig.py) 调用编辑器应用绑定、网格和物理。 |
 | 试模与微调 | **创作者** | 观察微笑时眼睛和嘴角是否协调，转头时头发的回摆是否符合角色设定。根据实际效果修改图层、变形和物理参数，再试同一组动作。 |
@@ -157,7 +165,7 @@ $env:PSD2LIVE_EXE = "C:\Tools\PSD2Live\PSD2Live.exe"
 
 ### 连接模型
 
-脚本只在显式指定 `--llm` 时向你选择的视觉 LLM 发送完整定妆图和动作需求，只在指定 `--nb3` 时向拆层服务发送所缺图层的参考裁切与提示词。大部件的裁切可能覆盖全图。两项服务均可能计费，请确认图片可以发送给所选服务。
+四种联网操作都需要显式开启。`--llm` 发整图和需求给视觉模型做规划，`--supervise` 发逐层对照图和审图要求给同一模型。`--nb3` 向拆层服务发送缺件的裁片和提示词，`--refine` 向它发送待修层的整张粗图与修补指令。大裁片和对照图可能包含全图。两项服务都可能计费，请确认素材可外发，也可[全程离线](docs/supervision.md#离线使用)。
 
 两个基址都应包含接口版本路径，如 `/v1`。脚本会追加 `/chat/completions`，使用 Bearer 密钥和内嵌 PNG。视觉模型须能读图并返回 JSON 文本。拆层接口须支持 `Nano-Banana-3`，在 `choices[0].message.content` 或 `message.images` 返回单张透明 PNG 的 `data:image/png;base64,...`。仅返回下载链接的服务需自行适配。
 
@@ -173,7 +181,8 @@ $env:NB3_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "NB3 密�
 
 ```powershell
 $goal = "直播半身，眨眼、说话、转头。长辫需要分段回摆，头饰固定。"
-& $py -X utf8 autorig.py --image inputs/neutral.png --intent $goal --llm --stop-after plan --out build/portrait
+$job = @("--image", "inputs/neutral.png", "--route", "character", "--intent", $goal, "--out", "build/portrait")
+& $py -X utf8 autorig.py @job --llm --stop-after plan
 ```
 
 查看 `build/portrait/nb3/plan.json`。`rationale` 解释整体取舍，`layers` 从后向前排列，`reason` 说明每层存在的理由。结合 `crops/` 与 `requests.json` 检查裁切边缘、被挡住的内容和预计请求数。以下仅示意一层的写法。
@@ -203,10 +212,17 @@ $goal = "直播半身，眨眼、说话、转头。长辫需要分段回摆，�
 
 每个缺失图层对应一次 NB3 请求。`--max-requests` 只限制本次运行的 NB3 请求数，默认上限为 48。例如，还缺 12 层时设为 `--max-requests 5`，脚本会保留方案，在发出第一条 NB3 请求前停止。视觉模型规划和外部助手的用量需另行核对。
 
-确认方案和用量后，沿用同一目录执行。下面的命令会调用 NB3 补齐缺失的部件，组装好 PSD 就停下来，方便审图。
+确认方案和用量后，在同一个 PowerShell 窗口继续。第一步补齐粗件并生成本地对照图。第二步让视觉 LLM 逐层审图。示例最多审 12 层，超过上限会暂停，请根据实际预算决定。
 
 ```powershell
-& $py -X utf8 autorig.py --image inputs/neutral.png --intent $goal --nb3 --stop-after psd --out build/portrait
+& $py -X utf8 autorig.py @job --nb3 --stop-after review
+& $py -X utf8 autorig.py @job --supervise --max-reviews 12 --stop-after review
+```
+
+打开 `build/portrait/nb3/review/decisions.json`。有待修或拿不准的层，先按[精修步骤](docs/supervision.md#局部精修)处理。检查 `after.png` 和修前修后局部图，认可后再组装。
+
+```powershell
+& $py -X utf8 autorig.py @job --accept-review --ref inputs/neutral.png --stop-after psd
 Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 ```
 
@@ -218,7 +234,7 @@ Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 & $py -X utf8 autorig.py --psd build/portrait/layers/portrait.psd --out build/portrait-rig
 ```
 
-如果想连续执行，可以在上面的 `--image` 命令中同时指定 `--llm` 和 `--nb3`，省略 `--stop-after`，并使用新的输出目录。这样会从规划一直执行到导出，中途不会停下来等你审图。
+旧命令省略 `--route` 时仍走原有的角色流程，会跳过新增的粗图监制。新项目建议明确指定路线，沿用同一份 `--intent` 和输出目录。
 
 ### 修正拆层结果
 
@@ -240,24 +256,27 @@ Remove-Item Env:PLANNER_API_KEY, Env:NB3_API_KEY -ErrorAction SilentlyContinue
 **用旧部件试新方案**　复制 `build/portrait/nb3/plan.json` 为 `inputs/revised.json`，修改需要的 `finish` 或绑定参数，使用新的输出目录。
 
 ```powershell
-& $py -X utf8 autorig.py --image inputs/neutral.png --plan inputs/revised.json --reuse-parts build/portrait/nb3 --ref inputs/neutral.png --stop-after psd --out build/revised
+& $py -X utf8 autorig.py --route character --image inputs/neutral.png --plan inputs/revised.json --reuse-parts build/portrait/nb3 --stop-after review --out build/revised
 ```
 
-脚本核对定妆图像素和画布尺寸，按图层名复用裁切、补边与拆层提示词完全一致的部件。调整顺序、绑定或 `finish` 可以复用。新部件、改过裁切或拆层提示词的部件需要补齐。上面的命令离线执行，只有显式加上 `--nb3` 才会请求缺件。
+脚本核对路线、原画像素和画布尺寸，按图层名复用裁切、补边与拆层提示词完全一致的粗件。调整顺序、绑定或 `finish` 可以复用。新部件、改过裁切或拆层提示词的部件需要补齐。上面的命令离线执行，只有显式加上 `--nb3` 才会请求缺件。请在新目录重新审图。
 
 ### 按方案组装
 
 没有视觉模型 API 时，可以把规划交给能看图的外部助手。以下第一条命令只在本地生成 `nb3/portrait.png` 和 `nb3/instructions.txt`。将这两个文件交给助手，把它返回的完整 JSON 保存到 `inputs/plan.json`，再执行第二条命令。
 
 ```powershell
-& $py -X utf8 autorig.py --image inputs/neutral.png --stop-after plan --out build/manual
-& $py -X utf8 autorig.py --image inputs/neutral.png --plan inputs/plan.json --stop-after plan --out build/manual
+$job = @("--image", "inputs/neutral.png", "--route", "character", "--out", "build/manual")
+& $py -X utf8 autorig.py @job --stop-after plan
+& $py -X utf8 autorig.py @job --plan inputs/plan.json --stop-after plan
 ```
 
 按 `nb3/requests.json` 的 `output` 文件名将对应透明 PNG 放到 `build/manual/nb3/parts/`。也可在下一条命令中加 `--nb3` 在线补齐。没有方案时脚本会提示先规划，不会改用演示角色的图层清单。
 
 ```powershell
-& $py -X utf8 autorig.py --image inputs/neutral.png --stop-after psd --out build/manual
+& $py -X utf8 autorig.py @job --stop-after review
+# 先按监制说明填写 decisions.json，提供修件后重跑上一条，核对 after.png。
+& $py -X utf8 autorig.py @job --accept-review --stop-after psd
 & $py -X utf8 autorig.py --psd build/manual/layers/portrait.psd --out build/rig
 ```
 

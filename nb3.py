@@ -25,7 +25,7 @@ def validate(data, job):
         if abs(part.width * h / (part.height * w) - 1) > 0.02:
             raise ValueError(f"Expected aspect ratio {w}:{h}, got {part.size}")
         low, high = part.getchannel("A").getextrema()
-        if low > 16 or high < 64:
+        if (low > 16 and not job.get("background")) or high < 64:
             raise ValueError("Expected both visible foreground and transparent background")
 
 
@@ -127,6 +127,8 @@ def reuse_parts(previous, work, jobs):
         return json.loads((folder / name).read_text("utf-8-sig"))
 
     old, new = read(previous, "source.json"), read(work, "source.json")
+    if old.get("route", "character") != new.get("route", "character"):
+        raise ValueError("Cannot reuse parts across routes")
     if any(old.get(key) != new[key] for key in ("size", "rgba_sha256")):
         raise ValueError("Cannot reuse parts from a different portrait")
     saved = read(previous, "requests.json")
@@ -157,7 +159,8 @@ def prepare_psd(args):
     work = args.out / "nb3"
     if args.out.exists() and any(p != work for p in args.out.iterdir()):
         raise ValueError("Use a fresh --out or a directory containing only a matching nb3/ plan")
-    spec = planner.prepare(args.image, work, args.intent, args.plan, ask_planner if args.llm else None)
+    spec = planner.prepare(args.image, work, args.intent, args.plan, ask_planner if args.llm else None,
+                           args.route)
     if spec is None:
         print(f"Give {work / 'instructions.txt'} and portrait.png to your vision LLM, then use --plan FILE.")
         if args.stop_after == "plan":
@@ -169,5 +172,12 @@ def prepare_psd(args):
     print(f"Planned {len(jobs)} layers. Inspect {work / 'plan.json'} and requests.json before rendering.")
     if args.stop_after == "plan":
         return None
+    if args.supervise and args.nb3 and not (work / "review/decisions.json").exists() and len(jobs) > args.max_reviews:
+        raise ValueError(f"{len(jobs)} reviews exceed --max-reviews {args.max_reviews}. No NB3 calls made.")
     fill_parts(work, jobs, args.nb3, args.max_requests)
+    if args.route:
+        from supervision import review_parts
+        spec, jobs = review_parts(args, work, spec, jobs, ask_planner, request_layer, validate)
+        if args.stop_after == "review":
+            return None
     return assemble(spec, work, jobs, args.out / "layers")

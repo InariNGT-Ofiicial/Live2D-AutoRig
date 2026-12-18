@@ -28,15 +28,20 @@ def make_jobs(spec, work):
             cw, ch = unit * a, unit * b
             dx, dy = (cw - w) // 2, (ch - h) // 2
             stem = f"{idx:03d}_{name.replace(' ', '_')}"
+            backdrop = spec.get("route") == "illustration" and name == "background"
+            result = "RGBA PNG with the complete background" if backdrop else "transparent RGBA PNG"
+            avoid = "" if backdrop else "new background, "
             jobs.append({
                 "name": name, "input": f"crops/{stem}.png", "output": f"{stem}.png",
                 "rect": [x0, y0, x1, y1], "offset": [dx, dy], "size": [cw, ch],
                 "prompt": (
                     f"Live2D layer '{name}' on this {a}:{b} crop. {layer['prompt']} "
-                    "Return exactly one transparent RGBA PNG. Preserve the original pixel positions, "
-                    "scale, style and blank margins. No labels, new background, zoom or recentering."
+                    f"Return exactly one {result}. Preserve the original pixel positions, "
+                    f"scale, style and blank margins. No labels, {avoid}zoom or recentering."
                 ),
             })
+            if backdrop:
+                jobs[-1]["background"] = True
         record = work / "requests.json"
         if record.exists() and json.loads(record.read_text("utf-8")) != jobs:
             raise ValueError("Layer requests changed. Use a fresh --out to avoid mixing results.")
@@ -93,6 +98,10 @@ def assemble(spec, work, jobs, folder):
     rest.save(folder / "rest.png")
     (folder / "layer_fit.json").write_text(json.dumps(fit.report, indent=2), encoding="utf-8")
     meta = {"frame_size": list(size), "parts": parts, "rig_plan": rig}
+    if spec.get("route"):
+        meta["route"] = spec["route"]
+    if spec.get("route") == "illustration":
+        meta["motion"] = {p["name"]: p["motion"] for p in spec["layers"] if "motion" in p}
     path.with_suffix(".psd.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print(f"Assembled {len(parts)} planned layers on a {size[0]} x {size[1]} canvas.")
     return path

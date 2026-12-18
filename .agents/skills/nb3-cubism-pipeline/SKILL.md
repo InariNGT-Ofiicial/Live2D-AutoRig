@@ -1,6 +1,8 @@
 ---
 name: nb3-cubism-pipeline
 description: >-
+  Plan a fixed-camera Live2D illustration loop or a reusable character rig. Review rough layers
+  with a vision LLM and refine local seams. 适用于 Live2D 动态画、角色模型、粗图监制和局部精修。
   Use Live2D AutoRig to plan character-specific layers from a portrait and motion brief,
   prepare Nano Banana 3 transparent parts, validate a layered PSD, choose planar, cylindrical,
   parallax, spherical XY or grid-based head motion, or inspect a PSD2Live Cubism export. 适用于定妆图拆层、
@@ -16,7 +18,11 @@ Start from the most complete input available. For an existing PSD with its match
 
 For production planning, iterative reviews or a release, follow the [artwork-to-delivery workflow](../../../docs/workflow.md). Identify the target first. A live portrait, a full-body performance, a browser interaction and a standalone runtime require different evidence. If the user asks only for a plan, outline the test and stop before generating assets or running it.
 
-## 1. Plan the portrait and separate the layers
+## 1. Choose the output before planning
+
+Use the [two routes and supervised review](../../../docs/supervision.md). For a fixed-composition illustration use `--route illustration`, keep the approved pose and camera, and plan a clean plate under moving details. The fixed bottom `background` can be opaque RGBA. Use `motion` for translation, pivoted rotation and integer cycles. After stage 2, preview `illustration.html` and check both motion extremes and the loop seam. Use `--native-loop` for a PSD2Live project and Cubism Idle motion. Check the native scene separately. Skip the character head drivers, expressions and tracking tests.
+
+For a reusable character, use `--route character` as in the following examples. Retain the same image, route, intent and output directory through review.
 
 Review new artwork as a standalone illustration before preparing crops. Record which version and use the artist selected. Keep originals and denoised variants separate. A choice of face or clothing covers only that aspect. For a new revision freeze one baseline, pilot the most difficult overlap on one side, then expand after checking its reconstruction and motion.
 
@@ -30,23 +36,32 @@ For motion reference, follow the [THA4 study](../../../docs/tha4.md). Compare fi
 
 ```powershell
 $goal = "Blink, speak and turn the head. Keep rigid ornaments attached."
-& $py -X utf8 autorig.py --image inputs/neutral.png --intent $goal --stop-after plan --out build/parts
+$job = @("--image", "inputs/neutral.png", "--route", "character", "--intent", $goal, "--out", "build/parts")
+& $py -X utf8 autorig.py @job --stop-after plan
 ```
 
 Replace the example goal with the user's brief. This offline command writes `build/parts/nb3/portrait.png` and `instructions.txt`. Inspect both, follow the generated JSON contract, and save the full plan as `inputs/plan.json`. Use the [NB3 protocol](references/nb3-native-rgba-protocol.md) for prompts, crop alignment, visibility, mesh and physics decisions.
 
 ```powershell
-& $py -X utf8 autorig.py --image inputs/neutral.png --intent $goal --plan inputs/plan.json --stop-after plan --out build/parts
+& $py -X utf8 autorig.py @job --plan inputs/plan.json --stop-after plan
 ```
 
 Review `nb3/plan.json`, `crops/` and `requests.json` under this build. Check overlap margins, independent left/right motion and the number of missing parts. If using an authorized external vision planner instead, add `--llm` to the first command and skip the manual JSON step. See [service configuration](../../../README.md#连接模型). The planner receives the full image and brief. NB3 receives the individual crops and prompts. Use network options only within the user's authorized services and budget.
 
-## 2. Assemble and check the PSD
+## 2. Supervise the rough layers, then assemble and check the PSD
 
 Put matching transparent PNGs in `build/parts/nb3/parts/` using the output names in `requests.json`. For authorized online generation, add `--nb3` to the following command and set `--max-requests` to the agreed request budget. The budget limits calls, not the plan. Keep the portrait, goal and directory consistent when resuming.
 
 ```powershell
-& $py -X utf8 autorig.py --image inputs/neutral.png --intent $goal --ref inputs/neutral.png --stop-after psd --out build/parts
+& $py -X utf8 autorig.py @job --stop-after review
+```
+
+Inspect `nb3/review/boards/` with the matching instructions. Add `--focus L T R B` in 0..1000 canvas units for a known defect. Check both light and dark mattes, source and reassembly. At a shoulder, separate the overlapping hair, clothing and skin before assigning a stray line to a layer. Preserve fine brushwork. Record screen side, evidence and an action per layer in `decisions.json`. With permission, `--supervise` sends pending boards to the vision planner within `--max-reviews`.
+
+Resolve pending and manual rows. For repairs check the box in the full padded layer, supply a same-size PNG in `review/edits/` or explicitly authorize NB3 via `--refine` and a request limit. Repeat the local review command. Compare `before/`, `after/` and `after.png`. Use `--accept-review` only after the creator selects the result. For illustration replace the reference with the scene and omit `--stop-after psd` to get the loop.
+
+```powershell
+& $py -X utf8 autorig.py @job --ref inputs/neutral.png --accept-review --stop-after psd
 ```
 
 Inspect `layers/rest.png`, `layers/layer_fit.json`, `qa_gate/QA_gate_report.json` and the 5× difference heatmap. For an existing PSD, use its path in place of the example below. Supply `--ref` only for a matching neutral image. Without it the check is structural.
