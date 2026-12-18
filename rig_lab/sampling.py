@@ -1,5 +1,6 @@
 """Measure per-part sampling density and optionally map raw returns to output tiles."""
 import json
+from math import ceil, floor
 from pathlib import Path
 
 from PIL import Image
@@ -49,6 +50,20 @@ def plan(job, raw, source, target, features):
     return result
 
 
+def unpad(image, box, target):
+    # Lanczos reads beyond the resize box. Exclude whole padding pixels first,
+    # then keep the fractional boundaries for the single resampling step.
+    left, top, right, bottom = box
+    x, y = floor(left), floor(top)
+    tile = image.crop((x, y, ceil(right), ceil(bottom)))
+    if tile.mode != "RGBA":
+        tile = tile.convert("RGBA")
+    local = (left - x, top - y, right - x, bottom - y)
+    if local == (0, 0, *target):
+        return tile
+    return tile.resize(tuple(target), Image.Resampling.LANCZOS, box=local)
+
+
 def sampling(config, folder, tiles=None):
     folder = Path(folder)
     jobs = config["jobs"]
@@ -85,13 +100,7 @@ def sampling(config, folder, tiles=None):
                 output = Path(tiles) / filename
                 output.parent.mkdir(parents=True, exist_ok=True)
                 with Image.open(path) as im:
-                    rgba = im.convert("RGBA")
-                    box = tuple(row["raw_box"])
-                    if row["available"] == row["target"] and all(v.is_integer() for v in box):
-                        # Resizing via premultiplied alpha can quantize even a 1:1 crop.
-                        tile = rgba.crop(tuple(map(int, box)))
-                    else:
-                        tile = rgba.resize(tuple(row["target"]), Image.Resampling.LANCZOS, box=box)
+                    tile = unpad(im, row["raw_box"], row["target"])
                     if not tile.getchannel("A").getbbox():
                         raise ValueError(f"{name}: empty tile after unpadding")
                     with output.open("xb") as stream:

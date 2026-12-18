@@ -50,6 +50,24 @@ class LocalGeometry(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "offset"):
                 sampling.sampling({**cfg, "jobs": jobs}, root)
 
+    def test_resizing_excludes_color_and_transparency_in_padding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job = dict(name="patch", rect=[0, 0, 4, 4], offset=[2, 2], size=[8, 8], output="raw.png")
+            cfg = dict(source_size=[4, 4], long_edges=[8, 2], jobs=[job], parts=".")
+            raw = Image.new("RGBA", (8, 8))
+            raw.paste((0, 0, 255, 255), (0, 2, 2, 6))
+            raw.save(root / "raw.png")
+            with self.assertRaisesRegex(ValueError, "empty tile"):
+                sampling.sampling(cfg, root, root / "empty")
+
+            red = (255, 0, 0, 255)
+            raw.paste(red, (2, 2, 6, 6))
+            raw.save(root / "raw.png")
+            for canvas in sampling.sampling(cfg, root, root / "out")["canvases"]:
+                with Image.open(root / "out" / canvas["layers"]["patch"]["tile"]) as tile:
+                    self.assertEqual(tile.getcolors(), [(tile.width * tile.height, red)])
+
     def test_transfer_reversed_yaw_and_intermediate_pitch(self):
         cfg = example("transfer")
         report = transfer.transfer(cfg, EXAMPLES)
