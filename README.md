@@ -440,6 +440,8 @@ VTube Studio 的 `BrowLeftY` 和 `BrowRightY` 分别驱动 `ParamBrowLY` 和 `Pa
 
 已用 36 层和 38 层 PSD 验证编辑器导出和 Cubism Web 加载。VTube Studio 的实机跟踪和其他角色的画面效果需要另行确认。
 
+若只做到分层 PSD 阶段（含 38 层或 4K/8K 高清分件 PSD），想先跳过 PSD2Live / Cubism 直接在浏览器试看眨眼、口型和面捕，也可以拖入开源 WebGL2 播放器 [LivLiv Player](https://github.com/livliv-dev/player)（Apache-2.0）的[在线导入页](https://livliv-dev.github.io/player/example/import.html)（纯前端解析）。
+
 ## 许可
 
 本仓库的原创代码和配套文档采用 [MIT 许可证](LICENSE)。作品截图、角色设定、原画、模型和音频不在 MIT 授权范围内。PSD2Live、Live2D Cubism 和其他第三方工具及运行库遵循各自许可。
