@@ -13,6 +13,18 @@
 
 角色一转头，刘海后面的眉尾和眼角也会露出来。哪些细节值得重画，哪些地方需要补全，取决于镜头会推多近、角色要做什么动作。规划拆件、补画与拼装、自动绑定、动作测试，这几个环节都可以单独使用。
 
+## 社区生态与相关项目
+
+Live2D 的拆件、预览、绑定与播放各有擅长的开源工具。这里也推荐相关社区项目，方便按制作阶段选择。
+
+**浏览器快速预览 · [LivLiv Player](https://github.com/livliv-dev/player)**　分层 PSD 可直接在[在线导入页](https://livliv-dev.github.io/player/example/import.html)试看眨眼、口型与转头，无需先安装 Cubism。感谢 LivLiv 社区将 AutoRig 纳入其[兼容生态](https://github.com/livliv-dev/player#plays-well-with)推荐。浏览器预览与本仓库的原生 Cubism 绑定、导出和验收各自独立。
+
+| 方向 | 社区项目 |
+| --- | --- |
+| 分层与素材准备 | [i-See-through](https://github.com/atemoyacode-sudo/i-See-through)（本地拆件） · [Live2D Parts Splitter](https://github.com/sayaka-aiart/Live2D-Parts-Splitter)（高清分层 PSD） |
+| 角色工作流与建模 | [LangCore Live2D Studio](https://github.com/Misakago/langcore-live2d-studio)（分层与网页动作预览） · [live2d-from-image](https://github.com/shino369/live2d-from-image)（自动建模流水线） · [PSD2Live](https://github.com/tsunehimatoi/psd2live)（原生建模与导出） |
+| 实现参考与研究 | [NanoLive2D Studio](https://github.com/Return7-T/nano-live2d-studio)（图层后处理） · [NB3 Playground](https://github.com/VITASID57/nanobanana3-live2d-playground)（原色回填） · [Live2D Forge](https://github.com/pengx17/live2d-forge)（缺陷注入测试） |
+
 ## 研究成果与案例
 
 <table>
@@ -440,7 +452,7 @@ VTube Studio 的 `BrowLeftY` 和 `BrowRightY` 分别驱动 `ParamBrowLY` 和 `Pa
 
 已用 36 层和 38 层 PSD 验证编辑器导出和 Cubism Web 加载。VTube Studio 的实机跟踪和其他角色的画面效果需要另行确认。
 
-若只做到分层 PSD 阶段（含 38 层或 4K/8K 高清分件 PSD），想先跳过 PSD2Live / Cubism 直接在浏览器试看眨眼、口型和面捕，也可以拖入开源 WebGL2 播放器 [LivLiv Player](https://github.com/livliv-dev/player)（Apache-2.0）的[在线导入页](https://livliv-dev.github.io/player/example/import.html)（纯前端解析）。
+若只做到分层 PSD 阶段，也可先用 [LivLiv Player 在线导入页](https://livliv-dev.github.io/player/example/import.html) 浏览器预览，见[社区生态与相关项目](#社区生态与相关项目)。
 
 ## 许可
 
