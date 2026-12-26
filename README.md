@@ -4,7 +4,7 @@
 
 创作者决定画法和动作，通用多模态大模型（LLM）规划分层、复查画面，Nano Banana 3 负责拆件和补画。仓库提供各工序用到的脚本、审美判断案例和同帧复测方法。
 
-[使用场景](#使用场景) · [技术路线](#技术路线) · [九轴转头方案](#九轴转头方案) · [制作流程](#制作流程) · [快速上手](#快速上手)
+[使用场景](#使用场景) · [技术路线](#技术路线) · [九轴转头方案](#九轴转头方案) · [审美决策库](#审美决策库) · [制作流程](#制作流程) · [快速上手](#快速上手)
 
 [![月见八千代 B03 实机回放。视线先转向一侧，头部随后跟上，急停时刘海回摆。点击查看模型实录。](docs/live/yachiyo-turn.gif)](#模型实录)
 
@@ -48,11 +48,21 @@
 
 > **八千代实测**　我们用 NB3 绘制左右 15°、30° 的侧脸参考，核对下颌线和露耳范围。半身试模最终把 X 输入限制在 ±15.8，Y 保留 ±30。复看 [J8 到 J9](docs/live-history.md#四头部演出与身体合流) 的 4.70–5.00 秒急转，J9 到位时的远眼更接近参考，途中却收窄得偏早。只看九格定帧会漏掉这处退步。
 
+## 审美决策库
+
+[57 条手工建模题解](docs/decisions.md) · [14 条项目决策记录](examples/live/cases.json) · [按症状、图层名或编号检索](docs/live.md#从问题找到试验)
+
+遇到拿不准的画面，先找相似案例，再看当时改了哪一层、怎样验证、什么情况下保留原版。题解附有教程时间点和八千代的试模记录，也收录了改坏的反例。
+
+- [原画要拆多细，遮住的地方补到哪里？](docs/decisions.md#r23) 把前景移到动作两端，标出会露出来的轮廓和纹理。
+- [转头露出耳朵时，耳前那撮短发该藏吗？](docs/decisions.md#r01) 暂时遮住发尖，看看耳缘是否更清楚，主鬓有没有断掉。
+- [长发回正时，为什么像一整块钟摆？](docs/decisions.md#r53) 对比第一次回中和下一次外展，观察中束、两侧和发尖的间距怎样变化。
+
 ## 制作流程
 
 以八千代的刘海为例，目标是转头时发根贴住头型，急停后发尖还能回摆一次。
 
-1. **定动作，查先例。** 标出常用机位、转头范围和需要独立运动的发束。拿不准相邻发束该拆还是合，先看[57 条手工审美判断](docs/decisions.md)里的试验和反例。
+1. **定动作，查先例。** 标出常用机位、转头范围和需要独立运动的发束。参照[案例 #108](examples/live/cases.json#L80-L88)，观察急停后发尖怎样下落、向两侧展开、再向上回钩。
 2. **移开刘海，查底图。** 用 [`live audit --viewer`](docs/live.md#材料与层间审计) 检查发根到发尖是否连通。眉尾缺了一截就补画眉毛，额头多留了一根发丝就清理底图。严格入口 `live bind` 会拦下未解决的材料冲突。
 3. **拼回原位，试转头。** 先对照原画确认五官和发际线。发根随转头滑动，就检查[网格上的挂点](docs/live.md#让根部跟随真实挂点)。发根已稳、发尖却来回摆个不停，再调末端的物理参数。
 4. **重放同一段动作。** 对齐转过正面、突然停下和回到原位的帧，比较修改前后。八千代的 57 道试模题中，有 19 道只在中间姿态看得出差异，包含刻意构造的反例。[查看试模与取舍](docs/live-history.md)
@@ -93,7 +103,7 @@ python -X utf8 -m live_workflow plan examples/live/plan.json --out build/first-p
 
 - **制作**　[制作与排查手册](docs/workflow.md) · [建模过程图解](docs/walkthrough.md) · [直播模型实操](docs/live.md) · [更多作品](docs/showcase.md)
 - **研究**　[8K 分件精绘](docs/detail-assembly.md) · [THA4 转头实验](docs/tha4.md) · [AutoLoop](docs/autoloop.md) · [动作压力测试](docs/research.md) · [Rig Lab](docs/rig-lab.md)
-- **复用**　[14 条工程案例](examples/live/cases.json) · [随仓 Skill](docs/commands.md#使用随仓-skill) · [离线验证](docs/commands.md#验证) · [社区项目](docs/commands.md#社区生态与相关项目)
+- **复用**　[手工建模题解 JSON](examples/live/decisions.json) · [随仓 Skill](docs/commands.md#使用随仓-skill) · [离线验证](docs/commands.md#验证) · [社区项目](docs/commands.md#社区生态与相关项目)
 
 已有分层 PSD 也可以用 [LivLiv Player](https://livliv-dev.github.io/player/example/import.html) 在浏览器里预览。感谢 LivLiv 社区将 AutoRig 纳入[兼容生态](https://github.com/livliv-dev/player#plays-well-with)。
 
