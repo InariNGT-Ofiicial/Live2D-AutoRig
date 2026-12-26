@@ -51,7 +51,7 @@
 
 ## 离线试算和输出裁片
 
-在仓库根目录打开 PowerShell，沿用[准备环境](../README.md#准备环境)时设置的 `$py`。下面的合成示例只读尺寸，不调用绘图服务。重复运行时请换一个新的输出目录。
+在仓库根目录打开 PowerShell，沿用[准备环境](commands.md#准备环境)时设置的 `$py`。下面的合成示例只读尺寸，不调用绘图服务。重复运行时请换一个新的输出目录。
 
 ```powershell
 & $py -m rig_lab sampling examples/research/sampling.json --out build/budget

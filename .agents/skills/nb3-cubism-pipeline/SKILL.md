@@ -21,7 +21,7 @@ use the audited PSD and a calibrated take. Do not stack independent head drivers
 Recheck native motion, cuts, returns and single-layer ablations before recommending a merge.
 Keep art, video, browser libraries and visual audit output local.
 
-Run commands from the repository root containing `autorig.py`, `planner.py` and `rig.json`. Follow the [environment setup](../../../README.md#准备环境) for Python 3.12 and Windows x64. Set `$py = ".\.venv\Scripts\python.exe"` in PowerShell. Export requires PSD2Live, set `PSD2LIVE_EXE` to its executable. Planning and PSD assembly can run without the editor.
+Run commands from the repository root containing `autorig.py`, `planner.py` and `rig.json`. Follow the [environment setup](../../../docs/commands.md#准备环境) for Python 3.12 and Windows x64. Set `$py = ".\.venv\Scripts\python.exe"` in PowerShell. Export requires PSD2Live, set `PSD2LIVE_EXE` to its executable. Planning and PSD assembly can run without the editor.
 
 Start from the most complete input available. For an existing PSD with its matching `.psd.json` sidecar, begin at the PSD check in stage 2. For an existing runtime, go to stage 5. Use fresh build directories for revisions and keep original parts intact.
 
@@ -55,7 +55,7 @@ Replace the example goal with the user's brief. This offline command writes `bui
 & $py -X utf8 autorig.py @job --plan inputs/plan.json --stop-after plan
 ```
 
-Review `nb3/plan.json`, `crops/` and `requests.json` under this build. Check overlap margins, independent left/right motion and the number of missing parts. If using an authorized external vision planner instead, add `--llm` to the first command and skip the manual JSON step. See [service configuration](../../../README.md#连接模型). The planner receives the full image and brief. NB3 receives the individual crops and prompts. Use network options only within the user's authorized services and budget.
+Review `nb3/plan.json`, `crops/` and `requests.json` under this build. Check overlap margins, independent left/right motion and the number of missing parts. If using an authorized external vision planner instead, add `--llm` to the first command and skip the manual JSON step. See [service configuration](../../../docs/commands.md#连接模型). The planner receives the full image and brief. NB3 receives the individual crops and prompts. Use network options only within the user's authorized services and budget.
 
 ## 2. Supervise the rough layers, then assemble and check the PSD
 
@@ -85,7 +85,7 @@ Resolve failed checks before export. For a revised plan in a fresh output direct
 
 Compare the approved portrait, the neutral reconstruction and the intended viewing size before tuning motion. For turns, lock the framing, expression and input angles. Evaluate identity and line quality before comparing movement. If yaw already works, use the [vertical residual fit](../../../docs/rig-lab.md#拟合俯仰差值) separately at each yaw. Check subtle turns and oblique extremes, including chin clearance.
 
-Choose from the requested movements and [available evidence](../../../README.md#选择头部动作). For a front-facing blink, gaze, mouth or tilt check, use `--head-mode planar`. For a horizontal turn with changing eye widths, use `--head-mode cylindrical-x`. For yaw and pitch without a grid, use `--head-mode parallax`. For a joint yaw/pitch grid with adaptive eyelids and gravity along vertical locks, use `--head-mode spherical-xy`. All three turn modes require a named `face` layer. For these four modes skip grid fitting and **replace** the entire `--flow build/flow/flow.json` pair in stage 4 with the chosen option. Omit both options for the default editor rig. Give each comparison its own output directory.
+Choose from the requested movements and [available evidence](../../../docs/commands.md#选择头部动作). For a front-facing blink, gaze, mouth or tilt check, use `--head-mode planar`. For a horizontal turn with changing eye widths, use `--head-mode cylindrical-x`. For yaw and pitch without a grid, use `--head-mode parallax`. For a joint yaw/pitch grid with adaptive eyelids and gravity along vertical locks, use `--head-mode spherical-xy`. All three turn modes require a named `face` layer. For these four modes skip grid fitting and **replace** the entire `--flow build/flow/flow.json` pair in stage 4 with the chosen option. Omit both options for the default editor rig. Give each comparison its own output directory.
 
 For a matching square PSD and nine-pose reference, use a square grid with the neutral view in the middle, X from −30 to +30 across columns, Y from +30 to −30 down rows. Lock the shoulders, framing and scale. Use a clean white background without labels or borders. Set `--size` to the actual square PSD side in pixels.
 
@@ -107,7 +107,7 @@ Check `summary.json` for `diagnostics.head_mode`, applied mesh, parent, physics 
 
 For local faults choose the matching [geometry experiment](../../../docs/rig-lab.md). Use `bend` on an unkeyed child mesh to isolate tip motion, `contact` for projected support outlines and `coverage` for a new cutout against an old and a revised mesh. Replace fixture names, units, atlas origins and driver IDs in a copy of the JSON. Read the exported vertices back and verify visible pixels in the actual viewer.
 
-With the [preview dependencies](../../../README.md#验证) available, run the following command and inspect the generated plates in `build/rig/preview/`.
+With the [preview dependencies](../../../docs/commands.md#验证) available, run the following command and inspect the generated plates in `build/rig/preview/`.
 
 ```powershell
 & $py -X utf8 preview.py --build build/rig --vendor vendor

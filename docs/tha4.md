@@ -68,7 +68,7 @@
 
 ## 用自己的数据复算
 
-在仓库根目录打开 PowerShell，沿用[准备环境](../README.md#准备环境)时设置的 `$py`。每次指定新的输出目录。下面两条命令使用合成数据，无需下载权重或准备角色素材。
+在仓库根目录打开 PowerShell，沿用[准备环境](commands.md#准备环境)时设置的 `$py`。每次指定新的输出目录。下面两条命令使用合成数据，无需下载权重或准备角色素材。
 
 ```powershell
 & $py -m rig_lab transfer examples/research/transfer-xy.json --out build/transfer-xy

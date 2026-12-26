@@ -2,7 +2,7 @@
 
 [制作工作流](workflow.md) · [源代码](../rig_lab/) · [合成配置](../examples/research/) · [已有模型的回放](research.md)
 
-用 [Python 3.12 环境](../README.md#准备环境) 在仓库根目录运行。图层名、参数 ID、坐标、角度、物理输入与文件配对都放在 JSON 中。几何计算不读角色素材，不调用在线服务。`autorig.py` 原有的绑定和导出流程保持独立。
+用 [Python 3.12 环境](commands.md#准备环境) 在仓库根目录运行。图层名、参数 ID、坐标、角度、物理输入与文件配对都放在 JSON 中。几何计算不读角色素材，不调用在线服务。`autorig.py` 原有的绑定和导出流程保持独立。
 
 ```powershell
 $py = ".\.venv\Scripts\python.exe"
@@ -64,7 +64,7 @@ $py = ".\.venv\Scripts\python.exe"
 
 [离线样例](../examples/research/coverage.json)给出独立参考切片的 Alpha、图集尺寸、切片在图集中的左上角 `origin`、顶点 UV 和三角形。UV 的 V 轴向上，像素坐标向下。`regions` 内的矩形相对切片，左上包含、右下排除。统计 Alpha **大于** `alpha_gt` 的像素，以像素中心落入任一三角形为覆盖。任一检查区没有有效像素时会报错。
 
-用本机 [Web 运行库和 Playwright](../README.md#验证) 直接检查上一节导出的机械翼片，配置须放在 `build/lab` 以便按相对路径找到独立的原裁片。
+用本机 [Web 运行库和 Playwright](commands.md#验证) 直接检查上一节导出的机械翼片，配置须放在 `build/lab` 以便按相对路径找到独立的原裁片。
 
 ```powershell
 Copy-Item examples/research/coverage-live.json build/lab/

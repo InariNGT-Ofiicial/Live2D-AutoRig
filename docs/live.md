@@ -4,7 +4,7 @@
 
 先把模型的用途写清。直播半身优先保证近景轮廓、眼口、发根和袖口，脚底用于检验站姿。新角色要先对独立原画和用途作出人工决定，再开始拆层。已有模型可以直接从回放进入。每一步都用新目录，保留上一版。
 
-在仓库根目录使用 Python 3.12，先按[安装说明](../README.md)安装 requirements.txt。回放另需 Playwright、Chromium 及自行提供的 Cubism Web 运行库。运行 `python autorig.py live --help` 或 `python -m live_workflow --help` 查看命令。命令只读本地素材，不代发生成请求。
+在仓库根目录使用 Python 3.12，先按[安装说明](commands.md#准备环境)安装 requirements.txt。回放另需 Playwright、Chromium 及自行提供的 Cubism Web 运行库。运行 `python autorig.py live --help` 或 `python -m live_workflow --help` 查看命令。命令只读本地素材，不代发生成请求。
 
 ## 从问题找到试验
 
