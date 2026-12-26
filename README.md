@@ -1,10 +1,53 @@
 # Live2D AutoRig
 
-## v2 · 直播模型制作
+**从分层原画到可回放的 Live2D 模型。** AutoRig 把拆件、补画、绑定和动作复测做成可以单独使用的工具。v2 的直播模型工作流帮你找出转头时出错的图层，再用同一段动作检验修复效果。
 
-[实操手册](docs/live.md) · [从原画到半身封档的制作决策](docs/live-history.md) · [57 条手工审美判断](docs/decisions.md) · [14 条项目案例](examples/live/cases.json)
+[快速上手](#先试一次) · [v2 实操手册](docs/live.md) · [八千代制作全流程](docs/live-history.md) · [审美判断库](docs/decisions.md) · [作品展示](docs/showcase.md)
 
-从 `python autorig.py live rules 错误重叠` 开始查问题。用 `live inventory` 盘点隐藏层，`live audit --viewer` 错开上层检查重描与缺底，`live bind` 在绑定前执行严格审计。已有模型可用 `live solve` 标定视频输入，再用 `live replay`、`gallery`、`compare` 做原生回放与同帧对照。示例只含配置，模型和参考视频由使用者提供。
+![月见八千代 B03 头肩实机回放，转头、移开视线、眨眼与刘海回摆](docs/live/yachiyo-turn.gif)
+
+**月见八千代 B03**　看视线先转向一侧，头部随后跟上。急停时，留意眼中高光和额前几束刘海怎样回到原位。[查看从原画到半身封档的制作取舍](docs/live-history.md)
+
+## v2 新增了什么
+
+在八千代的转头试验中，**57 道试模题里有 19 道只在运动途中看得出差异**，其中包含刻意构造的反例。只看正脸和最大侧转会错过这些问题。v2 把检查提前到拆件阶段，修改后再用完全相同的输入回放。
+
+| 制作问题 | v2 的处理方法 | 入口 |
+| --- | --- | --- |
+| 耳前短发转到侧面，应该保留还是藏起来？ | 按症状查 **57 条手工审美判断**与 **14 条工程案例**，对读原片时间点、试验、反例和撤回条件。 | [`rules` · `plan`](docs/live.md#从问题找到试验) |
+| 刘海移开后，为什么底下还有一根？ | 盘点隐藏层，核对根尖连通、轮廓归属与重描。错开上层检查补底。严格绑定入口会拦下未解决的冲突。 | [`inventory` · `audit` · `bind`](docs/live.md#材料与层间审计) |
+| 参考视频忽快忽慢，怎样复现转头节奏？ | 人工标注关键姿态，双向跟踪特征点，按原时间戳求解已标定通道，输出 **60 Hz** 动作。跟踪分歧和参数越界分开报告。 | [`solve`](docs/live.md#参考动作求解) |
+| 发根要贴住发簪，发梢又要能摆动，怎么兼顾？ | 用父网格三角形内的挂点带动发根，向发梢递减跟随权重，保留末端自由度。检查相邻姿态之间是否翻面。 | [`attach`](docs/live.md#让根部跟随真实挂点) |
+| 修完以后到底哪一帧变好了？ | 固定输入、机位和物理预热条件。逐层关闭，核对同帧画面与测量结果，记录急停、回程和持姿时的异常。 | [`replay` · `gallery` · `compare`](docs/live.md#原生回放关层与同帧复测) |
+
+<table>
+<tr>
+<td width="50%"><a href="docs/live-history.md"><img src="docs/live/yachiyo-sleeve.gif" width="100%" alt="月见八千代 B03 抬起左袖、切换颜文字眼、放下衣袖"></a></td>
+<td width="50%"><a href="docs/showcase.md#月航"><img src="docs/live/laffey-stage.gif" width="100%" alt="拉菲Ⅱ 月航 L04 持麦转身，长发、裙摆与两侧舰装跟随"></a></td>
+</tr>
+<tr>
+<td valign="top"><strong>八千代 B03 · 半身表演</strong><br>角色左手在画面右侧。抬袖时看袖口如何承接手势，放下时看腰饰和发丝何时停稳。</td>
+<td valign="top"><strong>拉菲Ⅱ L04 · 全身演唱</strong><br>以持麦手和脚底为参照，看重心转移时双马尾、裙摆和舰装的跟随。</td>
+</tr>
+</table>
+
+三张动图均用项目已完成的非官方同人模型重新编排动作，在 Cubism Web 运行时以 60 Hz 驱动模型物理，采样为 20 fps 静音 GIF。角色经过定制拆件和多轮人工精修。仓库提供工具与示例配置，演示模型及贴图不随仓分发。
+
+## 先试一次
+
+在仓库根目录、[准备好 Python 环境](#准备环境)后，可以先查一次重描问题，再生成制作计划和挂点试算结果。这三条命令使用随仓数据，无需模型、视频或在线服务。
+
+```powershell
+python autorig.py live rules 错误重叠
+python autorig.py live plan examples/live/plan.json --out build/live/plan
+python autorig.py live attach examples/live/attach.json --out build/live/attach
+```
+
+打开 `build/live/plan/plan.md` 查看每件材料的动作、遮挡与撤回条件。`build/live/attach/attachment.json` 给出挂点权重和候选顶点。复跑时换用空输出目录。
+
+手头已有 [分层 PSD](docs/live.md#材料与层间审计) 或 [Cubism 运行包](docs/live.md#原生回放关层与同帧复测) 可以直接进入对应阶段。视频求解需要自己的参考片和锚点，原生回放需要模型与 Web 运行库。
+
+## 动态画与角色模型
 
 这里整理了我们做 Live2D 的工作流和可单独使用的 Python 工具。先看成品要让观众看到什么，再决定一张图该怎么拆。
 
