@@ -1,0 +1,10 @@
+{
+  "ranges": {"ParamAngleX": [-16,16], "ParamAngleY": [-25,25]},
+  "stabilizers": [3], "review_px": 6, "smoothing_frames": 0.7,
+  "anchors": [
+    {"frame":0, "points":[[210,210],[300,210],[255,264],[255,382]], "values":{"ParamAngleX":0,"ParamAngleY":0}},
+    {"frame":21,"points":[[239,231],[319,228],[285,277],[256,382]], "values":{"ParamAngleX":16,"ParamAngleY":-12}},
+    {"frame":54,"points":[[188,194],[266,195],[219,246],[255,382]], "values":{"ParamAngleX":-16,"ParamAngleY":15}},
+    {"frame":72,"points":[[210,210],[300,210],[255,264],[255,382]], "values":{"ParamAngleX":0,"ParamAngleY":0}}
+  ]
+}

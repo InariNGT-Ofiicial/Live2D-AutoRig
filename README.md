@@ -1,5 +1,11 @@
 # Live2D AutoRig
 
+## v2 · 直播模型制作
+
+[实操手册](docs/live.md) · [从原画到半身封档的制作决策](docs/live-history.md) · [57 条手工审美判断](docs/decisions.md) · [14 条项目案例](examples/live/cases.json)
+
+从 `python autorig.py live rules 错误重叠` 开始查问题。用 `live inventory` 盘点隐藏层，`live audit --viewer` 错开上层检查重描与缺底，`live bind` 在绑定前执行严格审计。已有模型可用 `live solve` 标定视频输入，再用 `live replay`、`gallery`、`compare` 做原生回放与同帧对照。示例只含配置，模型和参考视频由使用者提供。
+
 这里整理了我们做 Live2D 的工作流和可单独使用的 Python 工具。先看成品要让观众看到什么，再决定一张图该怎么拆。
 
 | 你想做的作品 | 拆件从哪里开始 | 交付与验收 |

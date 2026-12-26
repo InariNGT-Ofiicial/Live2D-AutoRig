@@ -1,0 +1,25 @@
+{
+  "canvas":[100,100],
+  "layers":[
+    {
+      "name":"hair_base","kind":"sheet","edge":"mixed","owns":["temple_outline"],
+      "rect":[0,0,100,100],
+      "integrity":{"anchors":{"pin":[500,250],"ear":[500,500]},"connected":true}
+    },
+    {
+      "name":"strand","kind":"strand","edge":"mixed","owns":["strand_tip"],
+      "moves_against":["hair_base"],
+      "rect":[0,0,100,100],
+      "integrity":{"anchors":{"root":[500,250],"behind":[500,500],"tip":[500,810]},"connected":true},
+      "links":[
+        {"type":"attach","at":"root","to":"hair_base","point":"pin","max_px":1},
+        {"type":"backing","at":"behind","to":"hair_base","point":"ear","max_px":2,
+         "reveal_basis":"Inspect the moving seam against the isolated temple fill."}
+      ]
+    }
+  ],
+  "pairs":[
+    {"top":"strand","base":"hair_base","relation":"reveal","region":[40,32,61,58],
+     "offsets":[[-15,0],[15,0]]}
+  ]
+}

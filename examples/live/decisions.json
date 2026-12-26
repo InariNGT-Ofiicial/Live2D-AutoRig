@@ -1,0 +1,3294 @@
+[
+  {
+    "id": 1,
+    "topic": "耳前与头发",
+    "focus": "耳轮与游丝",
+    "symptom": "耳朵露出来了，短尖是不是该消失？",
+    "action": "逐根给出正面作用。与眼尾构成标志性双尖的，露耳时仍可留在颊面。负责填发际空隙的，转侧反而要增加覆盖。只有变成孤线、且旁边确有发面能挡住的，才试着藏进去。",
+    "countercheck": "用手遮住待删那一尖。若耳缘变清楚且主鬓仍有收笔，就试藏。若出现白洞、断根或撞色标记丢失，就先恢复。",
+    "verdict": "试用",
+    "finding": "微转到 +6 时，画左耳上方多余的小弧先缩短。留住靠脸的两尖，单收外丝。转深后是否完全藏住，另见第一批整束开关测量。",
+    "source": {
+      "bv": "BV1vm411C7Nn",
+      "part": 1,
+      "seconds": [
+        27.0,
+        59.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1vm411C7Nn",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1rPXpBYEUU",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Nd4y1o7bo",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1tgUfznENw",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 1,
+        "change": "细束收进主鬓",
+        "parts": [
+          "side_wisp_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 4,
+        "x": 6.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 3891
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "topic": "耳前与头发",
+    "focus": "反向藏尖",
+    "symptom": "怎样让一根线真的走到另一束后面？",
+    "action": "沿邻束弧向移动外尖，让两束先相交，交点沿短束推进，可见的两边线和尖一起缩短。只在相交区裁去背面，深转时仍要留出物理摆动余量。",
+    "countercheck": "回正时从同一个交点长出线端，再拉开两束。没有接触就淡掉、消失后深色线还在，都算失败。这是依据耳机局部遮挡做的迁移建议。",
+    "verdict": "试用",
+    "finding": "把接触后再藏线的思路用于画右。−6 附近外缘的白丝靠入紫灰主面，贴颊尖还在。镜腿和发束是不同材料，借用的是交界检查方法。",
+    "source": {
+      "bv": "BV1qZmdzoE93",
+      "part": 1,
+      "seconds": [
+        47.0,
+        108.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1qZmdzoE93",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1vx421m71s",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV18E421j7Np",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV18kEWz2Emc",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 2,
+        "change": "画右细束沿主鬓收尖",
+        "parts": [
+          "side_wisp_l"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 4,
+        "x": -6.0,
+        "y": -3.6,
+        "direction": "转",
+        "changed_pixels": 2670
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "topic": "耳前与头发",
+    "focus": "太阳穴补面",
+    "symptom": "侧转后露出头皮白缝",
+    "action": "关掉摆动。看裸脸后缘、耳根、主鬓后方是否有连续材料。缺体积补后脑，缺局部连接补发际或补发，只有一条像素缝则先查裁切边。",
+    "countercheck": "把侧鬓临时收走再看。若硬补一束正好把耳盖死，说明补得太靠前或太宽。",
+    "verdict": "保留原版",
+    "finding": "取走 temple，差异集中在低头大侧转的鬓后小边，没有出现贯通额头的大洞。保留小补面，别为了填缝再盖宽主鬓。",
+    "source": {
+      "bv": "BV1Dh4y1j7AL",
+      "part": 1,
+      "seconds": [
+        38.0,
+        60.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1Dh4y1j7AL",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1vm411C7Nn",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV19Z4y1C7rE",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1sK421a7bv",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 3,
+        "change": "去掉太阳穴补面",
+        "parts": [
+          "temple"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": -23.0,
+        "direction": "转",
+        "changed_pixels": 442
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "topic": "耳前与头发",
+    "focus": "刘海相对眼角",
+    "symptom": "刘海像贴在眼睛上一起滑",
+    "action": "以画面右侧眼角为标记。正面有一束在前面压住它，朝画面左转时，看遮住的长度有没有反而变少。再比贴头的发际和悬空发梢的相对位移。",
+    "countercheck": "卡米雷特的前提出自眼前那一束。离脸很近、从耳后长出的发或正被风吹开的发要重判。",
+    "verdict": "复试",
+    "finding": "+17 附近发尖压住远眼的位置已改变，眉毛与眼睛没挪。三束分别给量容易改变相邻发缝，复试改成连斜刘海在内共同移动，先看眼角，再看发根。",
+    "source": {
+      "bv": "BV1icCRBpEjr",
+      "part": 1,
+      "seconds": [
+        81.0,
+        94.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1Nx4y1t74i",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1rPXpBYEUU",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1icCRBpEjr",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 4,
+        "change": "发根不动，刘海梢加前移",
+        "parts": [
+          "fringe_c",
+          "fringe_l",
+          "fringe_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 33,
+        "x": 17.0,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 21766
+      },
+      {
+        "id": 104,
+        "change": "以同一高度分配前移量，四束最多14像素",
+        "parts": [
+          "fringe_c",
+          "fringe_l",
+          "fringe_r",
+          "sweep_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 31,
+        "x": 18.0,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 23619
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "topic": "耳前与头发",
+    "focus": "低头齐线",
+    "symptom": "刘海侧摆时额头忽大忽小",
+    "action": "先看发际到底边的距离、齐线总弧和两侧宽度，再给分叉局部变形。发纹可相对后脑大形滑动。",
+    "countercheck": "遮住脸看发型，关掉细束再看大弧。若只剩发型仍像充气，先改整体网格。",
+    "verdict": "保留原版",
+    "finding": "−15 时直插版的刘海下沿向侧边挪，眉间负形和眼尾遮幅跟着变。−30 又重合。复试保留原弧的中间形，只附加协调位移。",
+    "source": {
+      "bv": "BV1SHp4zaEJc",
+      "part": 1,
+      "seconds": [
+        2.0,
+        6.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1SHp4zaEJc",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1oeypzWETQ",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1bXa2zLEr8",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV11SP9zpECc",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 5,
+        "change": "齐刘海中间形拉直",
+        "parts": [
+          "fringe_c",
+          "fringe_l",
+          "fringe_r"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 36,
+        "x": -15.0,
+        "y": -10.0,
+        "direction": "回",
+        "changed_pixels": 16154
+      },
+      {
+        "id": 105,
+        "change": "低头反向转，四束共同位移",
+        "parts": [
+          "fringe_c",
+          "fringe_l",
+          "fringe_r",
+          "sweep_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 31,
+        "x": -18.0,
+        "y": -12.0,
+        "direction": "回",
+        "changed_pixels": 14395
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "topic": "耳前与头发",
+    "focus": "远鬓外轮廓",
+    "symptom": "主侧鬓转薄后像纸片",
+    "action": "先守住根、颊边内弧和末梢的关系。画面右转时，右侧远鬓可收窄，左侧近鬓可显出内折面。末梢与脸缘短暂重合时要有一条主线。",
+    "countercheck": "用正面、两侧和低头斜角对照。不能把线条重复两遍当成厚度。",
+    "verdict": "反例",
+    "finding": "+11 直插版在鬓片外露出一截断开的细灰线。只改髮面和尖，没带邻层，末端能对上也会中途脱开。先配齐侧鬓边线，再动厚度。",
+    "source": {
+      "bv": "BV1gq4y1w7FY",
+      "part": 12,
+      "seconds": [
+        386.0,
+        1178.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1gq4y1w7FY",
+        "part": 12,
+        "seconds": []
+      },
+      {
+        "bv": "BV1ji421Z77b",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1A84y1M7ox",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV149pXziEP9",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 6,
+        "change": "画右远鬓收窄改按端点插值",
+        "parts": [
+          "plane_l",
+          "side_l",
+          "side_tip_l"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 39,
+        "x": 11.0,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 19790
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "topic": "耳前与头发",
+    "focus": "发梢分层",
+    "symptom": "长发摇起来像一整块板，拆开又太碎",
+    "action": "让后脑先交代头向，中间宽发保重量，外缘几束承担摆差。连续发束沿弧长分段，连接处保宽度与切线。",
+    "countercheck": "先停在换向中途。发根和尾梢一起折、每束等距开花、分段错口，都应回看。",
+    "verdict": "试用",
+    "finding": "画左指尖附近，外层淡丝和主体的空隙会随甩动开合。固定两端，给弯曲处独立的余量。拉远看差异很轻。",
+    "source": {
+      "bv": "BV1TbTXzfEwy",
+      "part": 1,
+      "seconds": [
+        89.0,
+        150.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1mF1ezgEa2",
+        "part": 2,
+        "seconds": []
+      },
+      {
+        "bv": "BV1TbTXzfEwy",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV12bQ3Y5EMv",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1vrQDYBEv8",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 7,
+        "change": "单加外丝弧度",
+        "parts": [
+          "streamer_l",
+          "streamer_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 31,
+        "x": 18.0,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 3429
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "topic": "耳前与头发",
+    "focus": "拿掉遮挡物",
+    "symptom": "换发型或戴帽后发片被切掉",
+    "action": "先定发型开关的完整轮廓，再单看戴帽后的局部收束。摘帽时连同剪裁范围一起复原。",
+    "countercheck": "依次试戴帽、转头、摘帽、反转、回正。出现悬空剪口时检查旧帽的遮罩和胶合。",
+    "verdict": "适用边界",
+    "finding": "八千代没有该帽子。取下近侧金饰后，发环根部仍接到侧发，没看到贯通的底洞。当前题只验证拆掉现有遮挡物时的覆盖范围。",
+    "source": {
+      "bv": "BV18E421j7Np",
+      "part": 1,
+      "seconds": [
+        31.9,
+        55.6
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV18E421j7Np",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1gq4y1w7FY",
+        "part": 15,
+        "seconds": []
+      },
+      {
+        "bv": "BV1WvWmeZEt3",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1kt4y1j7c8",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 8,
+        "change": "取下近侧金饰，查发根露底",
+        "parts": [
+          "pins_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 8,
+        "x": 12.6,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 11744
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "topic": "头脸与视线",
+    "focus": "侧脸换面双线",
+    "symptom": "鼻口移了，头还是像平面贴纸",
+    "action": "先用头顶、靠后颅弧、下颌转折和颏尖定面。中线跟着弯，近颊露宽，远颊留给眼尾的距离缩短。再放鼻口和耳。",
+    "countercheck": "把五官藏掉。若空脸看不出左右，回头找后脑和下颌。过度削尖下巴会换人。",
+    "verdict": "复试",
+    "finding": "X −16.5 的画右下颌出现两条线。保持同一正脸底改动，恢复侧脸原有中间形，局部差异从 2888 像素降至 1。应先校正两张脸底交接时的轮廓。",
+    "source": {
+      "bv": "BV1em4y1L7zz",
+      "part": 1,
+      "seconds": [
+        69.0,
+        212.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1em4y1L7zz",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV11SP9zpECc",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1HA411P7Ub",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1ou411V767",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 9,
+        "change": "只拉直脸底与侧脸过渡",
+        "parts": [
+          "cheek_left",
+          "cheek_right",
+          "face_neutral"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 35,
+        "x": -16.05,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 2931
+      },
+      {
+        "id": 109,
+        "change": "保留侧脸原中间形，仅试正脸底",
+        "parts": [
+          "face_neutral"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 41,
+        "x": -7.5,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 46
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "topic": "头脸与视线",
+    "focus": "远眼与睫尖",
+    "symptom": "大侧转该不该把远眼压成线？",
+    "action": "普通转角先减少外眼角可见量，保住近鼻侧的眼形特征。真侧面由额、鼻尖、唇、颏形成新外线，远眼才可能完全退出。",
+    "countercheck": "先画一张目标侧脸。若稿上仍见远眼，就不要抄单眼终态。最后检查闭眼、看向另一侧和开口。",
+    "verdict": "复试",
+    "finding": "八千代此角度仍有远眼。额外压窄时三层各绕自己的中心缩，+22.5 睫尖掉到外面。改为共用眼片中心后接回，眼睛仍显瘦。推荐保留原宽，借用共同中心。",
+    "source": {
+      "bv": "BV1VHLS6KE6f",
+      "part": 1,
+      "seconds": [
+        113.0,
+        126.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1VHLS6KE6f",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV14y4y1X7Yj",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1HA411P7Ub",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1sy4y1p7sC",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 10,
+        "change": "远眼额外横压，极限收43%",
+        "parts": [
+          "eye_l",
+          "blink_l",
+          "lash_l"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 19,
+        "x": 22.5,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 7941
+      },
+      {
+        "id": 110,
+        "change": "复试同一压幅，三层共用眼片中心",
+        "parts": [
+          "eye_l",
+          "blink_l",
+          "lash_l"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 18,
+        "x": 21.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 8085
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "topic": "头脸与视线",
+    "focus": "下巴折点",
+    "symptom": "下巴画得很硬或像被咬掉",
+    "action": "先看肤色面是否连续。轮廓位置对但线过重，分别软化中段或两端，让转折处仍有收笔。低头检查接触影。",
+    "countercheck": "换深浅底复核。线淡后仍看得出下颌，才是线重问题，肤色漏底则是几何问题。",
+    "verdict": "保留原版",
+    "finding": "+16.05 收高下巴后颏尖上抬，原先贴住的颈侧轮廓更显眼，单收高度没有消掉折点。调整时要分别看尖前和尖后两段的斜率。",
+    "source": {
+      "bv": "BV1Vb4y1y7k7",
+      "part": 1,
+      "seconds": [
+        191.0,
+        306.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1em4y1L7zz",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Vb4y1y7k7",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Aw4m1Y7Ty",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1KV411p7hr",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 11,
+        "change": "正侧端点不动，中途收下巴",
+        "parts": [
+          "face_neutral",
+          "cheek_left",
+          "cheek_right"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 11,
+        "x": 16.05,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 3254
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "topic": "头脸与视线",
+    "focus": "低头斜角",
+    "symptom": "正面好看，斜下角却换了人",
+    "action": "把横转与俯仰各自做稳，再检查四角。先裸脸看远眼和颏尖，再恢复耳、发带和前发，最后叠加眨眼与笑。",
+    "countercheck": "对比同一按键下的正、侧、斜，不用不同步的两段截图评价微小提升。",
+    "verdict": "反例",
+    "finding": "−16 附近颏底抬高后，画左下颌出现细细的第二条边，原版更干净。不要把两个网格上近似同高的点当成同一条合成边。",
+    "source": {
+      "bv": "BV1Stnt6JEdY",
+      "part": 1,
+      "seconds": [
+        5.36,
+        8.5
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1Nx4y1t74i",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Stnt6JEdY",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1zf4y1N7B6",
+        "part": 8,
+        "seconds": []
+      },
+      {
+        "bv": "BV1gq4y1w7FY",
+        "part": 12,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 12,
+        "change": "低头斜转单收颏底",
+        "parts": [
+          "face_neutral",
+          "cheek_left",
+          "cheek_right"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 11,
+        "x": -16.05,
+        "y": -16.05,
+        "direction": "转",
+        "changed_pixels": 1254
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "topic": "头脸与视线",
+    "focus": "眨眼漏浅色",
+    "symptom": "眨眼中途漏白、闭眼眼窝断开",
+    "action": "沿主睫两边保住笔画厚度，在尖根、分叉和急弯处留点。独立睫毛先接根，合片先修主弧。侧脸闭眼另看眼窝和皮肤交界。",
+    "countercheck": "睁、半闭、闭各停一次，再试左右单闭。闭眼时有卡通鱼尾样但读得清楚，可作为角色特征。",
+    "verdict": "试用",
+    "finding": "开合约 0.066 时减淡眼片能减少青色残影，完全闭合时两边相同。原图的下缘细线也变浅，下一步应单控眼白和虹膜。",
+    "source": {
+      "bv": "BV1FpH96CECb",
+      "part": 1,
+      "seconds": [
+        1.0,
+        8.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1FpH96CECb",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1cPZJBvEVF",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1R1fEYcE3T",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1XbzXY3Ehc",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Kt42157hq",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 13,
+        "change": "开合小于0.1时加速淡出眼片",
+        "parts": [
+          "eye_l",
+          "eye_r"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 36,
+        "x": 15.0,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 2758
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "topic": "头脸与视线",
+    "focus": "视线与眨眼",
+    "symptom": "眼神在滑，或眨眼后高光还悬着",
+    "action": "眼眶负责孔形，眼球负责注视目标，反光按所属表面裁切。先固定头扫视，再固定目标转头。让视线有到达和停住的时刻。",
+    "countercheck": "眼角极值叠半闭，再退到直播大小。避免眼球、高光和眉同时全幅来回摇。",
+    "verdict": "保留原版",
+    "finding": "转头叠加反向视线时，虹膜会在睑缝里横移。取消视线后仍有半闭的浅带。要区分视线漂移与眼片没有收尽。",
+    "source": {
+      "bv": "BV1jy421q7qS",
+      "part": 1,
+      "seconds": [
+        121.0,
+        208.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1jy421q7qS",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV13mJ1z2Eip",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1im4y1h7u7",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1TZ42187Zb",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Qb421h777",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 14,
+        "change": "取消侧向视线，再合眼",
+        "parts": [
+          "eye_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 8252
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "topic": "头脸与视线",
+    "focus": "抬眉内端",
+    "symptom": "抬眉像整只眼睛上移",
+    "action": "分开看眉头间距、眉峰高度、尾端斜率与上眼睑的压力。皱眉可带动眼眶，轻挑眉只需局部跟随。",
+    "countercheck": "遮住嘴只看眉眼，能否区分惊讶、担心和生气。加回嘴再查是否互相抵消。",
+    "verdict": "保留原版",
+    "finding": "+7.5 能看见眉内端小幅抬高。转深后被前发遮住，+30 这个视口没有超阈差异。先查遮挡，再决定是否继续加量。",
+    "source": {
+      "bv": "BV1g34y1M7dN",
+      "part": 1,
+      "seconds": [
+        184.0,
+        390.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1ZC411W7WX",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1zX4y1p7AP",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1g34y1M7dN",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1XfqRYrEEk",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 15,
+        "change": "抬眉时额外提内端",
+        "parts": [
+          "brow_r"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 5,
+        "x": 7.5,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 322
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "topic": "头脸与视线",
+    "focus": "耳根压入",
+    "symptom": "尖耳、耳环和眼镜转脸时漂开",
+    "action": "耳根先埋到头发或脸线下，从耳轮到耳垂依次找可见区。耳环钉在穿孔点，镜腿从镜框侧端走向耳后，沿途可能被发束、睫毛截住。",
+    "countercheck": "关掉装饰看耳根，再单开眼镜。镜腿穿睫、环孔始终正圆、耳罩没了厚度，分别处理。",
+    "verdict": "试用",
+    "finding": "+21 时下耳根移进长束背后，上耳轮的位置基本不变。耳垂会略窄。仅在下缘漏出尖角时选这个方向，别把整只耳朵向内推。",
+    "source": {
+      "bv": "BV1NVXhB8EhF",
+      "part": 1,
+      "seconds": [
+        1.0,
+        4.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1qZmdzoE93",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1NVXhB8EhF",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1RTKHzUEvp",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1bDsJ6TEeN",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1zHMAz5EVQ",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 16,
+        "change": "把下耳根向脸内收",
+        "parts": [
+          "ear_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 18,
+        "x": 21.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 3615
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "topic": "鼻口与表情",
+    "focus": "点鼻跟随",
+    "symptom": "转头后鼻子突然变黑、变长",
+    "action": "点鼻先看偏移和鼻尖到嘴中线的关系。写实鼻保鼻梁、鼻底、鼻尖的体积，光影单独控制，别把一侧投影直接镜像到另一侧。",
+    "countercheck": "用同一光向左右转。若两个深影交替闪现，先分清结构阴面和投影。",
+    "verdict": "适用边界",
+    "finding": "+22.5 鼻尖高光和粉色短线跟脸片一起偏移，原来的口线位置没有同幅跟随。八千代没有单独鼻梁阴影层，不能据此验证鼻影浓度。",
+    "source": {
+      "bv": "BV17RBHYFERc",
+      "part": 1,
+      "seconds": [
+        48.7,
+        79.2
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV17RBHYFERc",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1v2rpYNEB1",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1ou411V767",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1nt41157Yw",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 17,
+        "change": "仅拉脸底过渡，追踪点鼻",
+        "parts": [
+          "cheek_left",
+          "cheek_right",
+          "face_neutral"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 19,
+        "x": 22.5,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 2443
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "topic": "鼻口与表情",
+    "focus": "微开口漏底",
+    "symptom": "闭口漏牙或嘴角裂开",
+    "action": "先把上下唇两端配对，再做闭合线到小开口的过渡。圆口与宽笑的角点位置和线重可不同。小虎牙或猫口中央折点要能在轻笑时找回来。",
+    "countercheck": "用最小开度测试，先别看最大笑。若第一帧开口就是两块白牙，先减露齿量。",
+    "verdict": "反例",
+    "finding": "+12.6 时整片减淡让暗腔变灰，嘴角压不住底下的浅笑线。需要把闭口线与内口显隐分开处理。",
+    "source": {
+      "bv": "BV1Yo4y1V7ar",
+      "part": 1,
+      "seconds": [
+        224.0,
+        365.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1GeL5znEAv",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Yo4y1V7ar",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1piiqY6EhK",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV16NWBe4EFw",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 18,
+        "change": "开口前段减淡整张嘴片",
+        "parts": [
+          "vowel"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 8,
+        "x": 12.6,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 3242
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "topic": "鼻口与表情",
+    "focus": "白齿宽度",
+    "symptom": "大侧脸牙齿像白色拉链",
+    "action": "前牙与后槽牙绕着牙弓分配可见量，远端退入口角，舌和下巴随开口另查。小比例人物先保一个干净的内口形。",
+    "countercheck": "一套写实牙列逻辑不能直接套在只有数像素的白缝上。分别测说话、露齿笑、侧向张口。",
+    "verdict": "反例",
+    "finding": "整体降低透明度后，白齿仍然横贯上沿，口腔反而透出底色。牙列透视需要独立控制，当前合并嘴片只能用来排除这种改法。",
+    "source": {
+      "bv": "BV1S8411b78G",
+      "part": 1,
+      "seconds": [
+        149.0,
+        261.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV17c41127z2",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1S8411b78G",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1YS4y1U7ct",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1S8411b78G",
+        "part": 2,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 19,
+        "change": "整体减淡半透明压低白齿",
+        "parts": [
+          "vowel"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 12,
+        "x": -16.5,
+        "y": -7.15,
+        "direction": "转",
+        "changed_pixels": 9636
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "topic": "鼻口与表情",
+    "focus": "嘴形开关感",
+    "symptom": "做了许多嘴形，直播仍像机械开关",
+    "action": "按元音和情绪选最容易混淆的两种口形。把开度、横向伸缩与笑意分开，再看真实输入是否经过需要的区域。",
+    "countercheck": "轻声、大声、微笑说话各试一次。常态笑、闭不上、到不了大开，先看输入曲线。",
+    "verdict": "反例",
+    "finding": "故意延迟至 X +15 才显示口片，+14 仍闭着嘴，下一格突然出现暗腔。真实口型要按开合驱动，不能把角度当开关。",
+    "source": {
+      "bv": "BV1Ei4y1i7ae",
+      "part": 1,
+      "seconds": [
+        304.0,
+        422.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1LV4y1u75f",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Ei4y1i7ae",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1tjn66jEub",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Sp4y1f7PS",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 20,
+        "change": "改为到X15才整片显口",
+        "parts": [
+          "vowel"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 9,
+        "x": 14.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 9894
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "topic": "鼻口与表情",
+    "focus": "原眼片残留",
+    "symptom": "按下表情键后原来的眼睛又浮出来",
+    "action": "分清局部变形与整组替换。漫画眼替换时连同眼白、高光、睫毛和受影响的阴影一起检查，脸红贴着颧面。",
+    "countercheck": "在眨眼中切怒、惊、普通脸，观察符号和旧影是否彻底退出。",
+    "verdict": "反例",
+    "finding": "+18 附近闭合仍保留三成眼片，睫毛下立刻出现一条浅青影。先把被替换的眼片收掉，再叠表情。",
+    "source": {
+      "bv": "BV1XY4y1h7wt",
+      "part": 1,
+      "seconds": [
+        27.0,
+        97.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1XY4y1h7wt",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV11N411q7Tn",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1kw411M7gd",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV15C411V7i4",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 21,
+        "change": "故意让原睁眼片残留三成",
+        "parts": [
+          "eye_l"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 31,
+        "x": 18.0,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 2324
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "topic": "鼻口与表情",
+    "focus": "泪光与眼片",
+    "symptom": "泪滴滑走时眼睛像被掏空",
+    "action": "把眼边积泪、刚脱离的滴与下落的滴分开。写实泪在下睑留亮边，漫画泪柱守住发源处，底端才放大摆幅。",
+    "countercheck": "转脸、眨眼、收泪、再次触发。检查水滴是否牵走睫毛、贴到鼻梁或突然回到半空。",
+    "verdict": "适用边界",
+    "finding": "八千代睁闭切换时眼内高光随眼片退出，模型没有独立泪滴。只能验证高光归属，泪滴下落时如何保持眼内填色还不能测。",
+    "source": {
+      "bv": "BV1Cp421d7DD",
+      "part": 1,
+      "seconds": [
+        14.0,
+        16.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1Cp421d7DD",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Dp421S7d4",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1mhRYBkEAy",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV15jYLzYEKM",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 22,
+        "change": "开眼对闭眼，查泪光可否单控",
+        "parts": [
+          "eye_r",
+          "blink_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 9,
+        "x": 14.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 24947
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "topic": "原画与遮挡",
+    "focus": "拆片补画范围",
+    "symptom": "原画要拆多细、补到哪里？",
+    "action": "按最大动作画一张可能露出的区域图。会独立变形、交换前后、改变颜色或保持刚性时考虑拆。将成为外轮廓的边补齐线色、厚度与纹理。",
+    "countercheck": "先复原正面，再把前景移到两端。仅补底色在侧转仍会露出秃面，过多碎片则增加接缝。",
+    "verdict": "保留原版",
+    "finding": "暂时拿掉两侧发框，微转时外侧折线和后层暴露，中央刘海仍连续。优先检查外侧接缝的延伸量，不宜全额补色。",
+    "source": {
+      "bv": "BV19Z4y1C7rE",
+      "part": 1,
+      "seconds": [
+        87.0,
+        141.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV16o4y187yV",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV19Z4y1C7rE",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1WN411E7bP",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV19t4y1H7J7",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Uj411d7H6",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 23,
+        "change": "暂时取走两侧脸框发",
+        "parts": [
+          "frame_l",
+          "frame_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 41,
+        "x": 7.5,
+        "y": -5.25,
+        "direction": "回",
+        "changed_pixels": 2080
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "topic": "原画与遮挡",
+    "focus": "遮挡与画序",
+    "symptom": "该换画序还是裁一小块？",
+    "action": "整件关系确实翻转且交叠足以隐藏交接时，可按角度换序。若只有局部互穿、三件循环互压，或整层一换就跳，优先处理交叉局部。",
+    "countercheck": "在前后各一拍盯交界线。鞋、耳机、补发、毛衣的前后条件不同，不能互抄开关时机。",
+    "verdict": "适用边界",
+    "finding": "只加快太阳穴补面的显现，+17 影响很小，侧端点相同。没有验证整层换序，不能据此把整片侧发调到眼前。",
+    "source": {
+      "bv": "BV1vx421m71s",
+      "part": 1,
+      "seconds": [
+        11.0,
+        41.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1vm411C7Nn",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1vx421m71s",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1vB4y1L7RJ",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV18kEWz2Emc",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 24,
+        "change": "太阳穴补面提前增浓",
+        "parts": [
+          "temple"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 13,
+        "x": 17.0,
+        "y": -5.666666666666666,
+        "direction": "转",
+        "changed_pixels": 106
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "topic": "原画与遮挡",
+    "focus": "额头投影浓度",
+    "symptom": "一张投影能不能和别的层合起来？",
+    "action": "问光来自哪里、谁投影、落在哪个面。投影跟物走，范围受接收面限制。最大动作里始终有底且形状不独立时，可随投影物合。",
+    "countercheck": "移开刘海、抬起裙边、分开双腿、换衣。离开后仍留原位是烘错了层，双影叠黑则查重合区。",
+    "verdict": "反例",
+    "finding": "将原有眉额投影加到五倍，画左眼上方多出一层脏紫色，头发厚度没有相应增加。先校正投影边界和距离。",
+    "source": {
+      "bv": "BV1Aa411v7T8",
+      "part": 1,
+      "seconds": [
+        276.0,
+        463.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1eK4y1U7sb",
+        "part": 2,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Aa411v7T8",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV13L4y1L7WZ",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1TY4y1a7t7",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1WY411P7q3",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 25,
+        "change": "眉额投影强度放大五倍",
+        "parts": [
+          "brow_ao"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 10.0,
+        "direction": "转",
+        "changed_pixels": 4710
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "topic": "原画与遮挡",
+    "focus": "金饰硬边",
+    "symptom": "锐利发卡被拉软，透明边缘发白",
+    "action": "硬物锁接点和尖角，软发绕它变。描边、填色、投影分别检查，透明边在明暗两底看。",
+    "countercheck": "关掉透明层再开，比较线端与色面。白缝贴着虚边移动查遮罩，星尖变钝查共用形变。",
+    "verdict": "试用",
+    "finding": "绕汇合端小转后两枚金饰的折角仍清楚，末梢与发环的夹角改变。用旋转保硬边，根部是否贴住需和发环一起看。",
+    "source": {
+      "bv": "BV1ds4y1e79P",
+      "part": 1,
+      "seconds": [
+        216.6,
+        457.7
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV19xQzBbECE",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1ds4y1e79P",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1WN411E7bP",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1sK421a7bv",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 26,
+        "change": "画右双金饰绕根转五度",
+        "parts": [
+          "pins_l"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 13995
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "topic": "原画与遮挡",
+    "focus": "发环的孔",
+    "symptom": "附件转到最窄时突然没了",
+    "action": "圆环、帽檐、耳罩先画正面、窄边、反面。中心图案随曲面走，外侧花纹先缩短，硬物保厚度。",
+    "countercheck": "有字的正反面不能互作镜像。摘帽、转头、加物理，再检查装饰是否越过固定线。",
+    "verdict": "复试",
+    "finding": "+14 附近发环孔扩大，金饰仍留在原处，−侧未在这题测试。复试让金饰同时按端点插值，能改变根部相对位置，仍救不回原孔径。先定负形，再定挂点。",
+    "source": {
+      "bv": "BV1HkMLzEEPn",
+      "part": 1,
+      "seconds": [
+        24.0,
+        75.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1HkMLzEEPn",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1WvWmeZEt3",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1pUHzeFEVJ",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1bDsJ6TEeN",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 27,
+        "change": "发环两半改直线插值",
+        "parts": [
+          "loop_near_l",
+          "loop_far_l"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 9,
+        "x": 14.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 20500
+      },
+      {
+        "id": 127,
+        "change": "发环与金饰一起改直插",
+        "parts": [
+          "loop_near_l",
+          "loop_far_l",
+          "pins_l"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 9,
+        "x": 14.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 22553
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "topic": "躯干与衣物",
+    "focus": "上颈与衣领",
+    "symptom": "转头时脖子被拔长，呼吸像整个人上浮",
+    "action": "先把颈根藏进衣领，颈顶接住下颌。转轴参考颈和肩，胸口起伏留在胸廓附近，腰线、腕和脚不必等量动。",
+    "countercheck": "抬头看接缝，低头看颏影，侧倾看领口。关呼吸后仍漂就先修静态姿态。",
+    "verdict": "试用",
+    "finding": "只前送上颈，衣领交叉点没跟着平移。抬头大侧转时颈边更靠近下巴，过多会显得脖子斜。需要同时看两边的宽度。",
+    "source": {
+      "bv": "BV1w7nfzBE6Z",
+      "part": 1,
+      "seconds": [
+        137.0,
+        290.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1K84y127Dr",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1w7nfzBE6Z",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1bV4y1y7YW",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV117411B7r6",
+        "part": 5,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 28,
+        "change": "上颈随脸前送，锁住衣领",
+        "parts": [
+          "stationary_body"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 25.0,
+        "direction": "转",
+        "changed_pixels": 6521
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "topic": "躯干与衣物",
+    "focus": "头转与躯干",
+    "symptom": "体转像把整张衣服推向一边",
+    "action": "将领结、拉链、腰封、裤中缝和膝作为分段标记。胸廓与骨盆可不同向，肩、袖与腰口要接续。",
+    "countercheck": "换装时保持头顶与脚底，比较左右露肤和旧影。体态对比先保证是同一张原画。",
+    "verdict": "适用边界",
+    "finding": "附加躯干 Z 后肩线和胸前装饰一起偏转，交叉带两臂的前后宽度关系没明显交换。此模型有倾斜输入，没有独立体转 X。",
+    "source": {
+      "bv": "BV1bS4y1x7gA",
+      "part": 1,
+      "seconds": [
+        130.0,
+        252.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1nDbLzvExG",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV11P411J71g",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1sr42187bx",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1bS4y1x7gA",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 29,
+        "change": "增加反向躯干Z输入",
+        "parts": [
+          "stationary_body"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": -30.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 40297
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "topic": "躯干与衣物",
+    "focus": "抬手牵连袖口",
+    "symptom": "手抬到面前像截短的棍子",
+    "action": "先摆手与物体的接触，再找肘尖和腕部。前臂朝向镜头要缩短投影，肘窝可连续，掌指绕杯需交换前后。",
+    "countercheck": "手过胸、握杯、双手托脸各看一次。拇指和杯口相交处比手指层数更能暴露问题。",
+    "verdict": "适用边界",
+    "finding": "整张身体网格按横向位置抬高画左手，袖口和袖纹一起被带起。手没有独立靠近脸的自由度。该实验只测牵连范围，未完成抬手动作。",
+    "source": {
+      "bv": "BV1jnz7BgE7b",
+      "part": 1,
+      "seconds": [
+        13.0,
+        38.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1jnz7BgE7b",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV121421D73X",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1fHbkzuELW",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV117411B7r6",
+        "part": 10,
+        "seconds": []
+      },
+      {
+        "bv": "BV1qp4y1A7n6",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 30,
+        "change": "画左手侧连袖抬高，查掌袖牵连",
+        "parts": [
+          "stationary_body"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 33742
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "topic": "躯干与衣物",
+    "focus": "鞋底接地",
+    "symptom": "走路时鞋底滑，双腿交叠跳层",
+    "action": "先画落脚、经过、蹬离和换脚。确认支撑脚接地后再上骨盆起伏、摆臂与衣物。",
+    "countercheck": "在双腿投影交叠附近慢看画序。改完后检查膝盖、鞋口和裙下是否出现新断口。",
+    "verdict": "适用边界",
+    "finding": "躯干 Z 到 18 时，脚部下段跟踪顶点最大横移约 76 个原画像素。当前没有左右腿和足底独立控制。只能说明整体倾斜会带走鞋底。",
+    "source": {
+      "bv": "BV1vB4y1L7RJ",
+      "part": 1,
+      "seconds": [
+        138.0,
+        202.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1vB4y1L7RJ",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1QT421k7tx",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1EV411K7q1",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 31,
+        "change": "躯干附加Z18，查看双鞋接地",
+        "parts": [
+          "stationary_body"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 47812
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "topic": "躯干与衣物",
+    "focus": "裙摆横推",
+    "symptom": "裙子横摆像一张扇面",
+    "action": "固定腰口，给前褶、侧褶、衬裙和花边不同空间。近侧展开，远侧压窄，翘起处先露里衬。",
+    "countercheck": "跟踪格纹宽度、边线接点和最末一瓣。左右不对称原画不必在运动中点强行齐平。",
+    "verdict": "适用边界",
+    "finding": "按高度横推腰下布带时，腿、纸垂、裙褶和外衣同移。首要问题是共享一张身体网格。先把自由摆动的下缘拆开。",
+    "source": {
+      "bv": "BV1zP411y7KQ",
+      "part": 1,
+      "seconds": [
+        79.0,
+        246.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1bGdRYUEKh",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1zP411y7KQ",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV14T411b7iz",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1tSx56xEtn",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1We411672k",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 32,
+        "change": "只按高度横推裙摆带",
+        "parts": [
+          "stationary_body"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 80575
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "topic": "动态与材质",
+    "focus": "饰带与长发",
+    "symptom": "摆件、软布、毛尾都像同一根弹簧",
+    "action": "先说清固定点和受力方向。硬扣只转，垂带沿长轴弯，尾巴根到尖依次换向，裙子从腰向下传。",
+    "countercheck": "停在方向刚反过来的一刻，先看末端还留不留上一段的弯势，再决定加不加物理。",
+    "verdict": "适用边界",
+    "finding": "用长发的输出替代飘带参数，金饰附近差别很小。两组参数的目标不相同，不能仅凭这个局部视口判断全束同步。",
+    "source": {
+      "bv": "BV1GY411i7Gz",
+      "part": 1,
+      "seconds": [
+        39.0,
+        75.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1RtJx6mECB",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV15T411w78y",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1GY411i7Gz",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1mcFPzMEq6",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 33,
+        "change": "把饰带参数换成长发输出",
+        "parts": [
+          "pins_r",
+          "loop_near_r",
+          "veil_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 482
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "topic": "动态与材质",
+    "focus": "耳朵与眨眼",
+    "symptom": "兽耳的情绪被眨眼带跑",
+    "action": "静态先画警觉、放松和耷拉。内绒随壳转薄。再分配头动、抬眉、眨眼的余量，检查实际输入左右是否同步。",
+    "countercheck": "按住情绪键眨眼。若耳姿翻到相反情绪，先减次要驱动。人耳不照搬兽耳物理。",
+    "verdict": "适用边界",
+    "finding": "另以 31 个 X 值单测人耳，开闭眼时画左耳的顶点和透明度差均为零。画面差异来自眼部。没有独立兽耳表情。",
+    "source": {
+      "bv": "BV1xT411t7F5",
+      "part": 1,
+      "seconds": [
+        3.0,
+        13.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1xT411t7F5",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1e4421D7xE",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1UC9ZB2EfE",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1BY411J7xJ",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 34,
+        "change": "单独闭眼，复查人耳跟动",
+        "parts": [
+          "ear_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 0,
+        "x": 0.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 10936
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "topic": "动态与材质",
+    "focus": "双面折返",
+    "symptom": "翅膀伸缩时像折纸或变透明",
+    "action": "鸟翼先定前缘和叠羽，蝠翼先定骨与膜。收拢是段与段重叠，翻面是可见面改变，小尺寸可用单层剪影把动作讲清。",
+    "countercheck": "肩后到头顶逐段核翼根，翻面检查反侧花纹和末端轮廓。",
+    "verdict": "适用边界",
+    "finding": "八千代没有翅膀。取掉发环背弧后，最宽处出现斜切断头。这里只说明保持双面结构需要背弧，不能代证羽翼展开。",
+    "source": {
+      "bv": "BV1G2J1z7EJo",
+      "part": 1,
+      "seconds": [
+        17.0,
+        62.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1G2J1z7EJo",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1cALQzTEwB",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1NmkSzkERf",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV16g411Q7ZP",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 35,
+        "change": "只取走发环背弧，查双面折返",
+        "parts": [
+          "loop_far_l"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 0,
+        "x": 0.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 8454
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "topic": "动态与材质",
+    "focus": "金属与透明感",
+    "symptom": "玻璃、液体、火焰没有材料区别",
+    "action": "玻璃保轮廓和高光，液面要有独立于瓶身的平衡方向，火焰集中改变尖端和空隙。",
+    "countercheck": "把瓶子倾斜后停住，看液面、容器和反光各自的落点。换深浅背景检查透明边。",
+    "verdict": "适用边界",
+    "finding": "金饰调到半透明后后发纹穿过金片，金边失去硬度。透明度无法代替独立的切面高光，本题没有验证液体或火焰。",
+    "source": {
+      "bv": "BV11u4y1g72g",
+      "part": 1,
+      "seconds": [
+        21.0,
+        76.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1ieZrBWEzT",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV11u4y1g72g",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Xj421R7My",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1134y157xD",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 36,
+        "change": "金饰设半透明，查材质线",
+        "parts": [
+          "pins_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 9,
+        "x": 14.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 14468
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "topic": "动态与材质",
+    "focus": "回正与惯性",
+    "symptom": "待机接缝顿挫或抢戏",
+    "action": "先挑一个主动作，错开附件峰值。首尾对齐位置后再比两侧的方向和变化速度。",
+    "countercheck": "在侧脸、张嘴、失去追踪时分别进出待机。无声抽帧不足以评价同步，需回看连续运动。",
+    "verdict": "适用边界",
+    "finding": "回程 −2.25 及刚回零仍能看到发丝位置差异。姿态归零时物理未静止，做循环还需比较首尾速度。当前验证的是回正瞬间。",
+    "source": {
+      "bv": "BV1SGCTz8ECP",
+      "part": 1,
+      "seconds": [
+        70.0,
+        161.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1Rf4y1X7Pr",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1SGCTz8ECP",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1sK4y1u7Pf",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Mz42127Yp",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 37,
+        "change": "关闭前发、发环、鬓束与飘丝惯性",
+        "parts": [
+          "fringe_r",
+          "loop_near_r",
+          "tendril_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 44,
+        "x": -2.25,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 14850
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "topic": "动态与材质",
+    "focus": "改稿归因",
+    "symptom": "改后更好看，怎样知道是哪一步起效？",
+    "action": "同原画、同表情、同姿势，对齐眼角或领口，只切换一项。记录哪条可见边、哪个负形、哪处接触变了。",
+    "countercheck": "如果课前课后连上色都换了，或两边姿势不同，只记录差异。把可比的区间单列，别给技法算虚假的提升。",
+    "verdict": "反例",
+    "finding": "只把画左金饰动线拉直，正面与 −30 像素相同，−15 时两枚金片落点均有偏移。只看两个定格会漏掉挂点问题。",
+    "source": {
+      "bv": "BV1Nx4y1t74i",
+      "part": 1,
+      "seconds": [
+        577.5,
+        580.5
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1SHp4zaEJc",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1FpH96CECb",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Stnt6JEdY",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1nDbLzvExG",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 38,
+        "change": "仅改金饰中间位置，端点相同",
+        "parts": [
+          "pins_r"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 10,
+        "x": -15.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 9004
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "topic": "改稿与组合动作",
+    "focus": "低头再穿出",
+    "symptom": "耳前已经裁过，为什么某个角度又穿出来？",
+    "action": "按耳根、耳尖、前侧长束、短尖、后发逐对画出前后。逐个扫原有关键形，找到第一次顺序反转或交界分离的位置。仅在局部有冲突时处理相交区。",
+    "countercheck": "卡米雷特第 04 集明确提到已有裁发仍有问题，第 38 集另谈耳朵置前和脸面分区。先查旧画序能否解释，不能只加第二层裁切。",
+    "verdict": "试用",
+    "finding": "低头叠加回正，微转时耳轮斜线收得更早。此处两栏差异代表改量，完全遮住的判断仍用上一批同姿态关层数据。",
+    "source": {
+      "bv": "BV1jwyLzAEYq",
+      "part": 1,
+      "seconds": [
+        150.0,
+        392.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1vm411C7Nn",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1jwyLzAEYq",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1bRsieuEoj",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV18kEWz2Emc",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 39,
+        "change": "低头内收并修正根尖",
+        "parts": [
+          "side_wisp_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 42,
+        "x": 6.0,
+        "y": -6.0,
+        "direction": "回",
+        "changed_pixels": 3196
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "topic": "改稿与组合动作",
+    "focus": "脸底硬切",
+    "symptom": "九个停点都过得去，拖动中间却跳",
+    "action": "在上边保持抬头，左右扫过中间。下边保持低头再扫一次，左右边分别上下扫。找下颌尖、眼尾、耳根和刘海的间距什么时候反向或突变。",
+    "countercheck": "先核横轴和纵轴，再看交叉角。抬头后颏尖可能上收进入脸内，不必一直贴着最下缘。",
+    "verdict": "反例",
+    "finding": "故意在 +16.5 把正脸片切掉，差别位于交接窗口内，+18.9 后又相同。这个视口下变化较小，明显双线另看第 9 题。",
+    "source": {
+      "bv": "BV1ucRzBtEA8",
+      "part": 1,
+      "seconds": [
+        192.0,
+        209.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1FpH96CECb",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1ucRzBtEA8",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Nx4y1t74i",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1zf4y1N7B6",
+        "part": 8,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 40,
+        "change": "正脸底在16.5直接切走",
+        "parts": [
+          "face_neutral"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 34,
+        "x": 16.5,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 601
+      }
+    ]
+  },
+  {
+    "id": 41,
+    "topic": "改稿与组合动作",
+    "focus": "后脑体积",
+    "symptom": "后脑缺了一角，补发却越补越厚",
+    "action": "分别压淡前发、鬓发和后发，看哪一层能形成从发顶到耳后的完整弧。后发缺高度先补至能接轮廓。阴影划分侧面，随转向调宽窄。",
+    "countercheck": "仅补鬓尖仍会露出头顶硬切。亮面不变而画一圈均匀阴影，头仍像平片。",
+    "verdict": "保留原版",
+    "finding": "−19.5 时耳后扇面收得更窄，耳缘到长发间的背景缝变宽。后脑缺角要在中途看耳后弧，先保留原有中间形。",
+    "source": {
+      "bv": "BV1VL5z6iET4",
+      "part": 1,
+      "seconds": [
+        90.0,
+        234.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1Dh4y1j7AL",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV19Z4y1C7rE",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1VL5z6iET4",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV11SP9zpECc",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 41,
+        "change": "后脑中间外弧朝直插靠近",
+        "parts": [
+          "occipital_l"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 29,
+        "x": -19.5,
+        "y": -5.2,
+        "direction": "回",
+        "changed_pixels": 10660
+      }
+    ]
+  },
+  {
+    "id": 42,
+    "topic": "改稿与组合动作",
+    "focus": "叠加歪头",
+    "symptom": "单独拖动都正常，同时启动才穿帮",
+    "action": "关掉次要控制，按顺序叠加转头、俯仰、物理与表情。只在某两个输入叠加时暴露的皮肤缝，先确认接缝覆盖范围。",
+    "countercheck": "第 17 集示范衣物附近的胶合修正。头发和眼睛只需要前后遮挡时不要照着粘住。",
+    "verdict": "适用边界",
+    "finding": "同一物理输出下单独拿掉头部 Z，长束尖与胸前红边的距离改变。这个测试隔离几何项，未重新模拟去掉 Z 后的整条物理链。",
+    "source": {
+      "bv": "BV1QQwzetERu",
+      "part": 1,
+      "seconds": [
+        112.0,
+        263.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1QQwzetERu",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1AVFDeTETp",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1vYDSYwEYx",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1im4y1h7u7",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 42,
+        "change": "取消叠加的头部Z倾斜",
+        "parts": [
+          "stationary_body",
+          "tendril_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 24,
+        "x": 28.0,
+        "y": -18.666666666666668,
+        "direction": "回",
+        "changed_pixels": 15753
+      }
+    ]
+  },
+  {
+    "id": 43,
+    "topic": "改稿与组合动作",
+    "focus": "末梢独立性",
+    "symptom": "头发分了很多组，最后还是一起动",
+    "action": "先比较各组极值造型，再看换向时谁先停。控制点分开不等于运动有差异。留一片稳定的主体，挑两三束比较摆锤和时间差。",
+    "countercheck": "相同的摆幅与换向拍会把层次抹平。若整束抖而轮廓不变，回到主弧和发根。",
+    "verdict": "保留原版",
+    "finding": "把末梢两路输出归零后，画左手侧的空隙和回正位置都变了。要从手指边检查细束相对主发的位置，不能只数物理组。",
+    "source": {
+      "bv": "BV1mcw6eHEM6",
+      "part": 1,
+      "seconds": [
+        94.0,
+        265.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1Dmcbe4EYc",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1mcw6eHEM6",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1mg746wEK4",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV12bQ3Y5EMv",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 43,
+        "change": "固定画左末梢二级输出",
+        "parts": [
+          "streamer_r",
+          "tip_r",
+          "main_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 7,
+        "x": -11.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 14686
+      }
+    ]
+  },
+  {
+    "id": 44,
+    "topic": "耳前与侧转复查",
+    "focus": "贴颊尖归属",
+    "symptom": "耳朵一露，画面里贴颊的尖就突然少了一块",
+    "action": "先在正面标出主鬓、贴颊小尖和耳后补发各自的轮廓。从正面向画左转，查画右耳轮逐渐露出时外面是否仍需要短尖，再反向查看。",
+    "countercheck": "白发与紫发两例都保留短尖。若要消失，先证明有一片真能挡住它的发，再查根、中、尖的可见长度。不能凭露耳量直接做淡出。",
+    "verdict": "保留原版",
+    "finding": "只拿走 side_tip_l，微转时出现平切边和锯齿，脸侧收笔也断了。它承担覆盖职能，不能照搬游丝的隐藏方式。",
+    "source": {
+      "bv": "BV1bRsieuEoj",
+      "part": 1,
+      "seconds": [
+        61.0,
+        76.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1bRsieuEoj",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1rPXpBYEUU",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1mN4y1Q7t8",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1vREo6qEt7",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 44,
+        "change": "仅拿掉贴颊尖",
+        "parts": [
+          "side_tip_l"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 44,
+        "x": 2.25,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 4608
+      }
+    ]
+  },
+  {
+    "id": 45,
+    "topic": "耳前与侧转复查",
+    "focus": "回正露尖顺序",
+    "symptom": "回正时短束突然在脸上长出来",
+    "action": "停在最后能看到尖端的位置，关闭相邻束检查它是否还连着根。把遮挡边退回一点，应该先见原来的尖或边，再见完整束。若是补发，检查的方向相反，重点是不能在侧额露白。",
+    "countercheck": "这是由遮挡关系推导的测试。隐藏在主鬓后、被头壳挡住、发色融入后发三种情况分开验。直接证据只支持留尖或补发，不足以定唯一消失路线。",
+    "verdict": "试用",
+    "finding": "仰转回正时画右游丝先在鬓后露一小段，再与外缘分开。看 −9 到 −4 最清楚，不需要让贴颊尖跟着消失。",
+    "source": {
+      "bv": "BV1vREo6qEt7",
+      "part": 1,
+      "seconds": [
+        3.45,
+        4.9
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1vm411C7Nn",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1vREo6qEt7",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1gLWQzBEAy",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1yg411Y7Ts",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 45,
+        "change": "仰头回正，检查上段何时露出",
+        "parts": [
+          "side_wisp_l"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 42,
+        "x": -6.0,
+        "y": 3.0,
+        "direction": "回",
+        "changed_pixels": 2915
+      }
+    ]
+  },
+  {
+    "id": 46,
+    "topic": "耳前与侧转复查",
+    "focus": "发冠与后层",
+    "symptom": "发髻一转就与侧鬓割开，补暗后又像脏线",
+    "action": "先查新露出的是透明缺口还是已有底色的凹面。缺口补到能连成一片，已有暗面才调明度。保留压在前面的鬓尖线。",
+    "countercheck": "对读同一红发角色的前发、后发、补图。额顶挑染、发髻内沿和耳缘是三个不同接缝。",
+    "verdict": "保留原版",
+    "finding": "+7.5 时画左发环根下方多出几条发纹，头顶亮面也发生位移。先对齐头壳和发冠，中段的空隙不靠加黑遮掩。",
+    "source": {
+      "bv": "BV1yg411Y7Ts",
+      "part": 1,
+      "seconds": [
+        197.9,
+        215.28
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1PZyazfE13",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV18P411E7ZL",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1yG4y1H78u",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1yg411Y7Ts",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 46,
+        "change": "头顶与头壳中间态靠近直插",
+        "parts": [
+          "crown",
+          "dome_r",
+          "dome_l"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 41,
+        "x": 7.5,
+        "y": -5.0,
+        "direction": "回",
+        "changed_pixels": 6402
+      }
+    ]
+  },
+  {
+    "id": 47,
+    "topic": "耳前与侧转复查",
+    "focus": "侧脸与头壳",
+    "symptom": "大侧脸像整张头像被压扁",
+    "action": "先隐前发看后脑弧长和下巴尖，再放回耳与眼。远眼向脸缘收，后脑不按眼宽一起缩。为中途颊部转折单独留形。",
+    "countercheck": "修完端点再斜向扫一次。三维辅助或四角合成后仍需核脸缘。",
+    "verdict": "反例",
+    "finding": "+16.05 同时减弱侧脸、耳根、太阳穴和后脑中间形，画左下颌多出一道弧线。多层一起改难定位原因，第 9 题单独恢复侧脸可帮助定位。",
+    "source": {
+      "bv": "BV1xo4y1e7WD",
+      "part": 1,
+      "seconds": [
+        1270.0,
+        1645.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1Fv411J7u8",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1UD421p7e6",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1V541127yH",
+        "part": 16,
+        "seconds": []
+      },
+      {
+        "bv": "BV1xo4y1e7WD",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 47,
+        "change": "同时削弱侧脸、耳根和后脑中间形",
+        "parts": [
+          "cheek_right",
+          "ear_r",
+          "temple",
+          "occipital_r"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 35,
+        "x": 16.05,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 3839
+      }
+    ]
+  },
+  {
+    "id": 48,
+    "topic": "耳前与侧转复查",
+    "focus": "颏影接缝",
+    "symptom": "下巴和颈影压成双黑线",
+    "action": "沿下颌看线下是皮肤、颈影还是背景。在贴暗颈的一段弱化线色，出颈后恢复颏尖和脸缘读形。",
+    "countercheck": "若关闭阴影还能看到几何断口，先修形或补色，不靠调浅掩盖。",
+    "verdict": "保留原版",
+    "finding": "+30 仰转关掉 jaw_ao，颏底暖色带变淡，细描线还在。需要分开处理底线和投影。",
+    "source": {
+      "bv": "BV1Le4y1b7Rm",
+      "part": 1,
+      "seconds": [
+        9.0,
+        19.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1ooxS6qE4j",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1ebAoz6E73",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Le4y1b7Rm",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 48,
+        "change": "抬头侧转时只关颌影",
+        "parts": [
+          "jaw_ao"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 30.0,
+        "direction": "转",
+        "changed_pixels": 4254
+      }
+    ]
+  },
+  {
+    "id": 49,
+    "topic": "眼口改稿复查",
+    "focus": "透发遮罩",
+    "symptom": "瞳可以透过刘海，闭眼后却留白圈",
+    "action": "把蒙版临时着色，独立拖单眼从全开到半闭再闭合。看透出区是否同步收窄。粗描边画风还要保留压在前面的发尖实线。",
+    "countercheck": "遮罩覆盖双束时重测。若只想留一段亮环，整块透眼白会把深发洗灰。",
+    "verdict": "反例",
+    "finding": "把三片刘海整体降到 68%，眉弧和底下的发纹也穿出来。真正需要透出的区域应跟开合收缩。本题只排除了全片降透明度。",
+    "source": {
+      "bv": "BV15pUDzgER5",
+      "part": 1,
+      "seconds": [
+        52.54,
+        68.98
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1Wb421p7r6",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV11V411j7aU",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV179w2zSEgj",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV15pUDzgER5",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 49,
+        "change": "持续将刘海降到68%不透明",
+        "parts": [
+          "fringe_c",
+          "fringe_l",
+          "fringe_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 41,
+        "x": 7.5,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 9507
+      }
+    ]
+  },
+  {
+    "id": 50,
+    "topic": "眼口改稿复查",
+    "focus": "外睫尖收笔",
+    "symptom": "闭眼时睫毛变成一条光滑胶条",
+    "action": "先在相同眼色与闭合度下比较外端小尖，检查睫根贴合、尖端转折、下缘缺口。把眼窝线和睫毛分开审。",
+    "countercheck": "浅睫和黑睫比较不了技法优劣。看续206的00:55同色双栏，再查续148闭眼网。",
+    "verdict": "保留原版",
+    "finding": "+30 时单独内收远眼外尖，尖头变短，整眼读感差异不大。原版收笔更清楚。若主眼也缩放，应按第 10 题共同定位。",
+    "source": {
+      "bv": "BV1xUN269EaK",
+      "part": 1,
+      "seconds": [
+        4.24,
+        16.45
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1FpH96CECb",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1xUN269EaK",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1g79FBJEbb",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 50,
+        "change": "远眼外睫尖向眼内收",
+        "parts": [
+          "lash_l"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 155
+      }
+    ]
+  },
+  {
+    "id": 51,
+    "topic": "眼口改稿复查",
+    "focus": "笑口搭配",
+    "symptom": "微笑嘴强迫眼睛一起笑，角色做不出克制表情",
+    "action": "保留安静闭眼、笑眼、单眨三种弧。先独立试嘴型与眉眼，再根据捕捉失真的项目决定联动。",
+    "countercheck": "同一笑口试两种闭眼。再观察眉尾是否跟着被抬起，是否仍能只动一只眼。",
+    "verdict": "按表情选",
+    "finding": "小笑时浅弧比较放松，开口加深后原版拱形更像笑。两者更适合独立表情，避免由嘴开度单独决定。",
+    "source": {
+      "bv": "BV1Rf4y1z7XU",
+      "part": 1,
+      "seconds": [
+        65.489999,
+        206.83
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1Rf4y1z7XU",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1U9yszEEDh",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1y3Pgz8EQ6",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1sMa7zXE2m",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 51,
+        "change": "笑口不变，闭眼弧变浅",
+        "parts": [
+          "blink_r",
+          "blink_l"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 0,
+        "x": 0.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 1440
+      }
+    ]
+  },
+  {
+    "id": 52,
+    "topic": "眼口改稿复查",
+    "focus": "小圆口漏底",
+    "symptom": "小开口时白齿和粉舌从嘴缝漏出",
+    "action": "先做局部底腔和嘴缝，再查微开、露齿大开、回闭。口角只剩窄暗线时，内层的末端应退回遮挡范围内。",
+    "countercheck": "拆件顺序不规定露齿与露舌的先后。哭口和笑口分别验。",
+    "verdict": "反例",
+    "finding": "−9 附近减淡整张口片，粉舌、暗缝和轮廓一起变淡。不能用整片透明度模拟舌头被唇沿盖住。",
+    "source": {
+      "bv": "BV1Pr421E7J7",
+      "part": 1,
+      "seconds": [
+        59.08,
+        86.81
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1ooxS6qE4j",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Pr421E7J7",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1bK41177y4",
+        "part": 5,
+        "seconds": []
+      },
+      {
+        "bv": "BV1fa411o7NQ",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 52,
+        "change": "小圆口开合前段淡化整片",
+        "parts": [
+          "vowel"
+        ],
+        "endpoints_equal": true,
+        "peak_frame": 6,
+        "x": -9.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 2506
+      }
+    ]
+  },
+  {
+    "id": 53,
+    "topic": "发饰和身体复查",
+    "focus": "甩尾回正",
+    "symptom": "长发调得更软，回正却像一整块钟摆",
+    "action": "单独看偏左、偏右、首次回中和下一次外展。记中束最低点、两翼宽度、尾尖间隙，再看亮线走向。",
+    "countercheck": "00:09.10 两版都能向外开。到00:10.00再比中央尖和侧翼，勿把一个时点的差异说成恒定规律。",
+    "verdict": "试用",
+    "finding": "反向转头并歪斜，画右手指旁外丝在 −18 附近有独立弧度。停下后仍需看回弹，不能只看最外一帧。",
+    "source": {
+      "bv": "BV1jF44zpE9Y",
+      "part": 1,
+      "seconds": [
+        7.34,
+        54.89
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1PBgEziEdX",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Yen363Ejv",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1wFu2zGEYv",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1jF44zpE9Y",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 53,
+        "change": "叠加头斜，仅加画右外丝弯曲",
+        "parts": [
+          "streamer_l"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 31,
+        "x": -18.0,
+        "y": 0.0,
+        "direction": "回",
+        "changed_pixels": 2945
+      }
+    ]
+  },
+  {
+    "id": 54,
+    "topic": "发饰和身体复查",
+    "focus": "金饰挂点",
+    "symptom": "耳机和吊饰侧转时像贴纸",
+    "action": "先看耳后深衬与外壳相互遮挡，再看受重力的链节、坠子。硬壳压窄时保留侧面宽，链条若会翻出要先补全背段。",
+    "countercheck": "半侧面对照刚性圆片中间宽度。回正后查耳轮是否突然被饰品切断。",
+    "verdict": "适用边界",
+    "finding": "−15 时金片角度改变，长度和边缘硬度仍在。绕根旋转能试挂点，无法产生原图没有的侧厚或链节。",
+    "source": {
+      "bv": "BV1AqTuzvExP",
+      "part": 1,
+      "seconds": [
+        17.92,
+        95.29
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1AqTuzvExP",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1i3UvzaEHW",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1o2HYeKExg",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1tb421z7hM",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 54,
+        "change": "仰转时画左金饰绕根小转",
+        "parts": [
+          "pins_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 10,
+        "x": -15.0,
+        "y": 5.0,
+        "direction": "转",
+        "changed_pixels": 9852
+      }
+    ]
+  },
+  {
+    "id": 55,
+    "topic": "发饰和身体复查",
+    "focus": "露肩朝向",
+    "symptom": "换成露肩装就看不懂身体朝向",
+    "action": "有门襟时以它和包带判断胸肩转向，露肩时换成锁骨、领缘与上臂根。肩前后关系要能在两套衣服里读出。",
+    "countercheck": "先排除输入把上下移当成前倾，再查颈下遮挡。不要要求两套衣服的布料弧度相同。",
+    "verdict": "适用边界",
+    "finding": "去掉躯干倾斜，肩线与交叉带一起回平，头仍侧斜。用肩峰、领口交点、胸饰中心三处读姿态。没有独立躯干水平转面。",
+    "source": {
+      "bv": "BV1VB4y167nE",
+      "part": 1,
+      "seconds": [
+        882.25,
+        1402.75
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1VB4y167nE",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Wg411k7YB",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1dXqRY1EKv",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1ztWp6dESf",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 55,
+        "change": "移除躯干倾斜，保持头斜",
+        "parts": [
+          "stationary_body"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 5.0,
+        "direction": "转",
+        "changed_pixels": 43446
+      }
+    ]
+  },
+  {
+    "id": 56,
+    "topic": "发饰和身体复查",
+    "focus": "袖口和肘部",
+    "symptom": "弯肘像软管，软尾却像硬折线",
+    "action": "摆到同一弯角，看肘关节有没有转折，袖外弧能否连续。尾巴或发束则看弯曲区长度与花纹间距。",
+    "countercheck": "续369并列网格、骨骼和变形器。保留何种轮廓取决于画的是关节还是连续材料。",
+    "verdict": "适用边界",
+    "finding": "限制画左抬手的上下影响区，外衣下摆受牵连减轻，肘部仍没有独立折点。需要分离上下臂与袖口，未测软尾。",
+    "source": {
+      "bv": "BV1nm421374A",
+      "part": 1,
+      "seconds": [
+        40.0,
+        101.0
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1SydPBPE8d",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1nm421374A",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1KP4y1u7Qy",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1Zz4y1j79N",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 56,
+        "change": "连袖抬高，限制上下影响范围",
+        "parts": [
+          "stationary_body"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 23,
+        "x": 30.0,
+        "y": 0.0,
+        "direction": "转",
+        "changed_pixels": 22679
+      }
+    ]
+  },
+  {
+    "id": 57,
+    "topic": "发饰和身体复查",
+    "focus": "相邻发束接缝",
+    "symptom": "效果开关两栏看起来差很大，却说不清改好在哪里",
+    "action": "比较步态先按同侧脚着地对齐，比较转头先固定颏尖方向，比较导出则固定参数与背景。",
+    "countercheck": "相位错开时只记录看见的差别。角色换了、帧换了、软件换了都要分列，不能一律写成前后改稿。",
+    "verdict": "复试",
+    "finding": "单移中束，X +16.5 时交界多出断续小点。三束同移能接回大部分。T09 把斜刘海也算进去，按变形后高度同移，抽查 +16.5 和 +22.5 时未再见断点。露额量仍需按原画判断。教程提供了逐项开关的比较方法。",
+    "source": {
+      "bv": "BV1QW4y1w7mM",
+      "part": 1,
+      "seconds": [
+        59.8,
+        63.9
+      ]
+    },
+    "related": [
+      {
+        "bv": "BV1PBgEziEdX",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1QW4y1w7mM",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1XE5T65EbX",
+        "part": 1,
+        "seconds": []
+      },
+      {
+        "bv": "BV1iz42187wn",
+        "part": 1,
+        "seconds": []
+      }
+    ],
+    "trials": [
+      {
+        "id": 57,
+        "change": "只移动中束，保留邻束",
+        "parts": [
+          "fringe_c"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 34,
+        "x": 16.5,
+        "y": -5.5,
+        "direction": "回",
+        "changed_pixels": 13545
+      },
+      {
+        "id": 157,
+        "change": "三束下沿用同一横移曲线",
+        "parts": [
+          "fringe_c",
+          "fringe_l",
+          "fringe_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 35,
+        "x": 16.05,
+        "y": -5.3500000000000005,
+        "direction": "回",
+        "changed_pixels": 30579
+      },
+      {
+        "id": 257,
+        "change": "含斜刘海，四束按变形后的同一高度同移",
+        "parts": [
+          "fringe_c",
+          "fringe_l",
+          "fringe_r",
+          "sweep_r"
+        ],
+        "endpoints_equal": false,
+        "peak_frame": 31,
+        "x": 18.0,
+        "y": -6.0,
+        "direction": "回",
+        "changed_pixels": 34735
+      }
+    ]
+  }
+]

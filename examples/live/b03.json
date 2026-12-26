@@ -1,0 +1,18 @@
+{
+  "camera": [0.5, 0.142, 0.48],
+  "layer_pairs": [
+    {"top":"temple","base":"back_hair","mode":"observe"},
+    {"top":"sweep_r","base":"frame_r","mode":"observe"},
+    {"top":"arm_l_raise","base":"arm_l_down","mode":"exclusive"}
+  ],
+  "watch": {
+    "stationary_body": {"box": [0.3,0.935,0.7,1], "drift_px": 0.01},
+    "crown": {"alpha_max": 0.01},
+    "fringe_c": {},
+    "side_wisp_r": {"alpha_max": 0.01},
+    "j_main_r": {},
+    "cloth_train": {},
+    "cloth_sleeve_r": {}
+  },
+  "switches": [["arm_l_down","arm_l_raise","arm_l_motion"]]
+}

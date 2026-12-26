@@ -12,6 +12,15 @@ description: >-
 
 # NB3 → PSD2Live → Cubism
 
+For a live character, start with `docs/live.md` and `python autorig.py live --help`.
+Use a human-approved artwork for the intended framing. Plan by independent movement and
+occlusion. Assign each contour once. Audit complete returns and the assembled PSD including
+hidden pieces. Check both duplicated detail and clean coverage after relative movement.
+Use `live bind` for a new conventional character build. For a video-guided experiment
+use the audited PSD and a calibrated take. Do not stack independent head drivers.
+Recheck native motion, cuts, returns and single-layer ablations before recommending a merge.
+Keep art, video, browser libraries and visual audit output local.
+
 Run commands from the repository root containing `autorig.py`, `planner.py` and `rig.json`. Follow the [environment setup](../../../README.md#准备环境) for Python 3.12 and Windows x64. Set `$py = ".\.venv\Scripts\python.exe"` in PowerShell. Export requires PSD2Live, set `PSD2LIVE_EXE` to its executable. Planning and PSD assembly can run without the editor.
 
 Start from the most complete input available. For an existing PSD with its matching `.psd.json` sidecar, begin at the PSD check in stage 2. For an existing runtime, go to stage 5. Use fresh build directories for revisions and keep original parts intact.

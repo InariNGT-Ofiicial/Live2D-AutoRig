@@ -2482,7 +2482,13 @@ def bind_brow_form(r, mesh_id, side, param, tilt):
     ])
 
 
-def main():
+def main(argv=None):
+    import sys
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv[:1] == ["live"]:
+        from live_workflow import main as live_main
+        return live_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__)
     source = ap.add_mutually_exclusive_group(required=True)
     source.add_argument("--psd", type=Path, help="Layered PSD with a .psd.json sidecar")
@@ -2513,7 +2519,9 @@ def main():
                     help="Choose one head driver, including the combined spherical XY projection")
     ap.add_argument("--ref", type=Path, help="Optional neutral reference used by the pixel gate")
     ap.add_argument("--overrides", type=Path, default=HERE / "rig.json")
-    args = ap.parse_args()
+    ap.add_argument("--semantic-manifest", type=Path,
+                    help="Strict per-layer and overlap audit before binding. See 'live --help'.")
+    args = ap.parse_args(argv)
     scene = args.route == "illustration"
     if args.intent is None:
         args.intent = ("Fixed composition with a gentle seamless loop" if scene else
@@ -2584,6 +2592,14 @@ def main():
     if args.ref and not args.ref.is_file():
         ap.error(f"Reference not found: {args.ref}")
     psd = args.psd
+    def check_materials():
+        if args.semantic_manifest:
+            from semantic_audit import gate
+            try:
+                gate(args.semantic_manifest, psd, args.out / "qa_gate")
+            except (OSError, ValueError, TypeError, KeyError) as exc:
+                ap.error(str(exc))
+
     if args.image:
         from nb3 import prepare_psd
 
@@ -2594,12 +2610,14 @@ def main():
         if args.stop_after in ("plan", "review"):
             return
         if args.stop_after == "psd":
+            check_materials()
             if not run_qa_gate(psd, args.out / "qa_gate", args.ref)["gate_passed"]:
                 ap.error("Inspect qa_gate/QA_gate_report.json before rigging")
             print(f"PSD ready: {psd}")
             return
     elif args.out.exists() and any(args.out.iterdir()):
         ap.error("--out must be empty or not yet exist")
+    check_materials()
     if scene:
         from illustration import export_loop
 

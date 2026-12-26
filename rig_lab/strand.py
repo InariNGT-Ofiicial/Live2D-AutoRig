@@ -17,10 +17,8 @@ def cross(a, b):
     return a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
 
 
-def limit_bend(xy, delta, faces, minimum):
-    """Bound signed area over the entire linear interpolation, including interior minima."""
-    if not 0 < minimum < 1:
-        raise ValueError("min_area_ratio must lie strictly between zero and one")
+def area_bounds(xy, delta, faces):
+    """Return the worst signed area ratios per triangle along a linear displacement."""
     a, b, c = xy[faces].transpose(1, 0, 2)
     da, db, dc = delta[faces].transpose(1, 0, 2)
     u, v, du, dv = b - a, c - a, db - da, dc - da
@@ -33,8 +31,20 @@ def limit_bend(xy, delta, faces, minimum):
 
     def worst(end):
         t = np.clip(stationary, 0, end)
-        return float(min(1., (1 + end * (linear + end * quadratic)).min(),
-                         (1 + t * (linear + t * quadratic)).min()))
+        return np.minimum(1., np.minimum(1 + end * (linear + end * quadratic),
+                                         1 + t * (linear + t * quadratic)))
+
+    return worst
+
+
+def limit_bend(xy, delta, faces, minimum):
+    """Bound signed area over the entire linear interpolation, including interior minima."""
+    if not 0 < minimum < 1:
+        raise ValueError("min_area_ratio must lie strictly between zero and one")
+    bounds = area_bounds(xy, delta, faces)
+
+    def worst(end):
+        return float(bounds(end).min())
 
     scale = 1.
     if worst(scale) < minimum:

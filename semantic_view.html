@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset=utf-8>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拆层审计 · 交界复核</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.55 system-ui,sans-serif;margin:2vw auto;color:#192a32;background:#f4f6f6;max-width:1400px;padding:1em}
+h1{font-size:1.5em}p,small{color:#50616b}select,input,button{font:inherit;max-width:100%;accent-color:#007a72}
+select,button{border:1px solid #b4c6c3;background:white;border-radius:6px;padding:.32em}
+section,header{display:flex;gap:1em;align-items:center;flex-wrap:wrap}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:1em 0}
+figure{margin:0;background:white;border:1px solid #ccd5d9}
+canvas{display:block;width:100%;background:repeating-conic-gradient(#dae2e6 0 25%,#f1f3f6 0 50%) 0/20px 20px}
+figcaption{padding:.5em;font-weight:600}output{font-variant-numeric:tabular-nums}code{overflow-wrap:anywhere}
+</style>
+<h1>拆层审计 · 交界复核</h1>
+<p id="summary"></p>
+<header><select id="pair" aria-label="图层对"></select><button id="swap">上下换位</button><button id="reset">回到原位</button></header>
+<main id="views"></main>
+<section>
+<label>上层左右 <input type="range" min="-60" max="60" value="0" id="dx"></label>
+<label>上下 <input type="range" min="-60" max="60" value="0" id="dy"></label>
+<output id="move"></output><label><input type="checkbox" id="show" checked>标出待查区</label>
+</section>
+<p id="note"></p><code id="evidence"></code>
+<p>拖动上层，观察底图是否残留同一段线、原挂件或透明缺口。高亮框表示最长一段相似细节或交叠范围。默认按 PSD 层序或清单顺序叠放，隐藏层也会临时显示。这里只看两张独立素材，暂不应用父组、混合模式和运行时蒙版。确认互斥需另查导出后的运动。</p>
+<script>
+const {images,alerts}=/*DATA*/;
+const el=id=>document.getElementById(id);
+const pair=el("pair"), dx=el("dx"), dy=el("dy");
+const cards=Array.from({length:3},()=>{
+ const f=document.createElement("figure"),c=document.createElement("canvas"),t=document.createElement("figcaption");
+ c.width=c.height=480;f.append(c,t);el("views").append(f);return [c.getContext("2d"),t]
+});
+const score=p=>(p.errors.length?1e9:0)+(p.hidden.length?0:1e7)+(p.largest_run||0);
+alerts.sort((a,b)=>score(b)-score(a));
+const hard=alerts.filter(p=>p.errors.length).length;
+el("summary").textContent=alerts.length+" 对待查，其中 "+hard+" 对有硬冲突。按冲突、双层可见、相似细节面积排序。";
+alerts.forEach((p,i)=>pair.add(new Option((i+1)+"　"+p.layers.join(" / ")+(p.hidden.length?"　含隐藏层":""),i)));
+let seq=0, current=[], item;
+async function loadPair(){
+ const token=++seq;
+ item=alerts[+pair.value];
+ const jobs=item.layers.map(async n=>{const pic=new Image();pic.src=images[n].url;await pic.decode();return {...images[n],name:n,pic}});
+ const data=await Promise.all(jobs);
+ if(token!==seq)return;
+ current=data.sort((a,b)=>b.stack-a.stack);
+ el("note").textContent="共同覆盖 "+item.px+" px　同位置相似细节 "+(item.matched_detail_px||0)+" px　隐藏 "+(item.hidden.join("、")||"无")+"　"+[...item.errors,...item.review].join(" / ");
+ el("evidence").textContent="复核标识　"+item.evidence;
+ reset();
+}
+function reset(){dx.value=dy.value=0;draw()}
+function draw(){
+ if(current.length<2)return;
+ const [a,b]=current,box=item.detail_rect||item.intersection||a.rect;
+ const [x,y,r,t]=box,span=Math.max(250,r-x+120,t-y+120),s=480/span;
+ const u=+dx.value,v=+dy.value;
+ el("move").textContent="("+u+", "+v+") px";
+ cards.forEach(([ctx,label],k)=>{
+  label.textContent=["上层　"+a.name,"底图　"+b.name,"局部叠放"][k];
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,480,480);
+  ctx.setTransform(s,0,0,s,240-s*(x+r)/2,240-s*(y+t)/2);
+  if(k!==0)ctx.drawImage(b.pic,b.rect[0],b.rect[1]);
+  if(k!==1)ctx.drawImage(a.pic,a.rect[0]+u,a.rect[1]+v);
+  if(el("show").checked){ctx.strokeStyle="#df4a1a";ctx.lineWidth=1.5/s;ctx.strokeRect(x,y,r-x,t-y)}
+ });
+}
+pair.onchange=loadPair;dx.oninput=dy.oninput=el("show").onchange=draw;
+el("swap").onclick=()=>{current.reverse();draw()};el("reset").onclick=reset;
+if(alerts.length)loadPair();
+</script>
