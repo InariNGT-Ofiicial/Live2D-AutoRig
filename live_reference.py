@@ -46,11 +46,12 @@ def walk(images, initial):
     return np.asarray(out, float), np.asarray(ok)
 
 
-def segment(images, left, right, threshold):
-    f, a = walk(images, left)
-    b, c = walk(images[::-1], right)
+def segment(forward, backward, anchors, times, threshold):
+    left, right = anchors
+    f, a = forward
+    b, c = backward
     b, c = b[::-1], c[::-1]
-    t = np.linspace(0., 1., len(images))[:, None, None]
+    t = ((times-times[0]) / (times[-1]-times[0]))[:, None, None]
     err = np.linalg.norm(f - b, axis=2)
     # A failed track cannot supply a displacement. Fall back to labelled interpolation.
     linear = (1-t)*left + t*right
@@ -64,7 +65,7 @@ def track(video, keys, points, threshold, max_side=768):
     if not video.is_file():
         raise ValueError("Video must be a local file")
     cap = cv.VideoCapture(str(video))
-    chunks, errs, missing, stamps = [], [], [], []
+    tracks, stamps = [], []
     try:
         fps = cap.get(cv.CAP_PROP_FPS)
         if not cap.isOpened() or not math.isfinite(fps) or fps <= 0:
@@ -82,26 +83,33 @@ def track(video, keys, points, threshold, max_side=768):
                 scale = min(1., max_side/max(w, h))
                 small = tuple(max(1, round(n*scale)) for n in size)
                 ratio = np.asarray(small)/size
+                scaled = points*ratio
             if size != (w, h):
                 raise ValueError("Source dimensions changed")
             stamps.append(cap.get(cv.CAP_PROP_POS_MSEC)/1000.)
             gray = cv.cvtColor(image, cv.COLOR_BGR2GRAY)
             group.append(gray if scale == 1. else cv.resize(gray, small, interpolation=cv.INTER_AREA))
-            if frame == keys[len(chunks)+1]:
-                j = len(chunks)
-                seq, err, bad = segment(group, points[j]*ratio, points[j+1]*ratio, threshold*scale)
-                start = int(j != 0)
-                chunks.append(seq[start:]/ratio)
-                errs.append(err[start:]/scale)
-                missing.append(bad[start:])
+            if frame == keys[len(tracks)+1]:
+                j = len(tracks)
+                tracks.append((walk(group, scaled[j]), walk(group[::-1], scaled[j+1])))
                 group = group[-1:]
         if cap.grab():
             raise ValueError("Unmarked tail. Add a measured last anchor or use a trimmed reference.")
     finally:
         cap.release()
+    # A late invalid timestamp changes the clock for the entire clip. Keep
+    # only the sparse tracks until we can blend every interval on that clock.
     times = np.array(stamps)
     measured = np.isfinite(times).all() and (np.diff(times) > 0).all()
     times = times-times[0] if measured else np.arange(len(stamps))/fps
+    chunks, errs, missing = [], [], []
+    for j, (forward, backward) in enumerate(tracks):
+        interval = times[keys[j]:keys[j+1]+1]
+        seq, err, bad = segment(forward, backward, scaled[j:j+2], interval, threshold*scale)
+        start = int(j != 0)
+        chunks.append(seq[start:]/ratio)
+        errs.append(err[start:]/scale)
+        missing.append(bad[start:])
     return times, fps, measured, np.vstack(chunks), np.vstack(errs), np.vstack(missing)
 
 

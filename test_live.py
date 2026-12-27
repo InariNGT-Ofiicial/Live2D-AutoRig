@@ -146,6 +146,24 @@ class Production(unittest.TestCase):
         self.assertEqual(r["clipped_frames"],[3])
         self.assertEqual(dense_motion(motion(r["rows"])),r["rows"])
 
+    def test_lost_points_follow_the_selected_video_clock(self):
+        spec = dict(ranges={"X":[0,10]}, smoothing_frames=0, anchors=[
+            dict(frame=i, points=[[x,50]], values={"X":v})
+            for i,x,v in [(0,20,0),(2,80,10),(4,20,0)]])
+        # Blank frames force real optical flow to fail. A late invalid stamp
+        # must switch even the first interval back to the nominal frame rate.
+        for last, clock, expected in [(200,"pts",32), (180,"fps",50)]:
+            with self.subTest(clock=clock), patch("live_reference.cv.VideoCapture") as capture:
+                reader = capture.return_value
+                reader.get.side_effect = [30, 0, 20, 100, 180, last]
+                reader.read.return_value = (True, np.zeros((100,120,3), np.uint8))
+                reader.grab.return_value = False
+                r = solve(Path(__file__), spec)
+                self.assertEqual(r["timebase"], clock)
+                self.assertTrue(r["lost"][1][0])
+                self.assertEqual([row[0][0] for row in r["feature_xy"]], [20,expected,80,expected,20])
+                self.assertEqual(r["source_inputs"][2]["X"], 10)
+
     def test_native_pair_and_comparison_integrity(self):
         cfg = settings({"watch":{"tip":{}},"layer_pairs":[dict(top="a",base="b",mode="exclusive")]})
         value = dict(visible=True,alpha=0,drift=0,effect=0,step=0,accel=0)
